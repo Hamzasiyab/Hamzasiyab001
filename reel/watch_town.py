@@ -106,16 +106,17 @@ HL = [("real", "brolex"), ("brolex",), ("executed",), ("mandatory",), ("18",), (
       ("3", "weeks")]
 
 if LANG == "es":
+    PIPER = os.path.join(sa.BUILD, "piper")
     sa.KVOICES.update({
-        "narr": ([("em_alex", 1.0)], 1.08, "es"),
+        "narr": (f"{PIPER}/vits-piper-es_MX-ald-medium/es_MX-ald-medium.onnx", 0.8),
         "friend": ([("em_santa", 0.7), ("am_puck", 0.3)], 1.15, "es"),
-        "officer": ([("em_alex", 0.55), ("am_onyx", 0.45)], 0.95, "es"),
-        "pres": ([("em_santa", 0.7), ("bm_george", 0.3)], 0.95, "es"),
+        "officer": (f"{PIPER}/vits-piper-es_ES-davefx-medium/es_ES-davefx-medium.onnx", 0.95),
+        "pres": (f"{PIPER}/vits-piper-es_ES-sharvard-medium/es_ES-sharvard-medium.onnx", 1.0),
     })
     LE = "Layl punto drop"
     sa.SCENES = [
         dict(min=8, lines=[
-            ("narr", "En este pueblo, todos usan un Brolex de verdad, menos yo.", "En este pueblo, todos usan un Brolex de verdad… menos yo.", 0.3),
+            ("narr", "En esta ciudad, todos usan un Brolex de verdad, menos yo.", "En esta ciudad, todos usan un Brolex de verdad… menos yo.", 0.3),
             ("narr", "Mañana me van a ejecutar por eso.", None, 0.3),
             ("narr", "Déjenme explicarles.", None, 0.25)]),
         dict(min=9, lines=[

@@ -100,7 +100,26 @@ def tts(name, voice, text):
     return a
 
 
+_piper = {}
+
+
+def _tts_piper(model, length_scale, text):
+    from piper import PiperVoice, SynthesisConfig
+    if model not in _piper:
+        _piper[model] = PiperVoice.load(model)
+    v = _piper[model]
+    a = np.concatenate([c.audio_float_array for c in v.synthesize(text, syn_config=SynthesisConfig(length_scale=length_scale))])
+    sr = v.config.sample_rate
+    n = int(len(a) * SR / sr)
+    a = np.interp(np.linspace(0, len(a) - 1, n), np.arange(len(a)), a).astype(np.float32)
+    idx = np.where(np.abs(a) > 0.02)[0]
+    a = a[max(0, idx[0] - 300): idx[-1] + 1500]
+    return a / (np.abs(a).max() + 1e-6) * 0.92
+
+
 def _tts(voice, text):
+    if isinstance(KVOICES[voice][0], str):
+        return _tts_piper(KVOICES[voice][0], KVOICES[voice][1], text)
     k = kokoro()
     mix, speed = KVOICES[voice][:2]
     lang = KVOICES[voice][2] if len(KVOICES[voice]) > 2 else "en-us"
