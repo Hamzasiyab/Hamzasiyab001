@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-"IN THIS TOWN ⌚💀" — Crownmark / layl.drop (both fictional brands).
+"IN THIS TOWN ⌚💀" — Brolex / layl.drop (both fictional brands).
 
 9-scene vertical reel (~1:30) in the night-city blocky 3D story style:
 purple dusk city, cinematic cuts + dramatic zooms, two-line captions with yellow
@@ -21,6 +21,32 @@ from straight_alliance import clamp, ease, lerp, pop, bubble, sparkle, star, gra
 s3d.STORY = True
 GOLD = (235, 190, 70)
 ORANGE = (240, 110, 30)
+LANG = os.environ.get("REEL_LANG", "en")
+ES = {
+    "BROLEX": "BROLEX", "NO BROLEX.": "SIN BROLEX.", "NO RESPECT.": "SIN RESPETO.",
+    "CITY BANK": "BANCO CENTRAL", "LOAN": "PRÉSTAMO", "SELL": "VENDER", "KIDNEY": "RIÑÓN", "10-YEAR": "10 AÑOS",
+    "posts": "publicaciones", "followers": "seguidores", "following": "seguidos",
+    "Affordable watches.": "Relojes accesibles.", "Your style. Your budget.": "Tu estilo. Tu presupuesto.",
+    "Follow": "Seguir", "RENT: PAID": "ALQUILER: PAGADO", "FOOD": "COMIDA",
+    "BRO, HOW DO YOU STILL HAVE MONEY?!": "BRO, ¿¡CÓMO TODAVÍA TIENES DINERO?!",
+    "WHO SOLD YOU THIS WATCH?!": "¿¡QUIÉN TE VENDIÓ ESTE RELOJ?!",
+    "WAIT… SHOW ME THEIR INSTAGRAM.": "ESPERA… MUÉSTRAME SU INSTAGRAM.",
+    "STOP EVERYTHING!": "¡DETENGAN TODO!", "I GOT MINE FROM LAYL.DROP TOO!": "¡YO TAMBIÉN COMPRÉ EL MÍO EN LAYL.DROP!",
+    "BREAKING NEWS": "ÚLTIMA HORA", "LOCAL MAN STILL HAS MONEY": "HOMBRE LOCAL TODAVÍA TIENE DINERO",
+    "TICKER": "AUTORIDADES INVESTIGAN UN RELOJ SOSPECHOSAMENTE BONITO  •  ACCIONES DE BROLEX SIN CAMBIOS  •  ",
+    "LIVE": "EN VIVO", "NO MORE": "¡NO MÁS", "BROLEX LAW!": "LEY BROLEX!",
+    "Your style. Your budget. Your choice.": "Tu estilo. Tu presupuesto. Tu elección.",
+    "IMAGINE GOING BROKE": "IMAGINA QUEDARTE EN LA RUINA", "JUST TO CHECK THE TIME 💀": "SOLO PARA VER LA HORA 💀",
+}
+EN = {"TICKER": "AUTHORITIES INVESTIGATE SUSPICIOUSLY NICE WATCH  •  BROLEX STOCK UNCHANGED  •  "}
+
+
+def T(k):
+    return ES.get(k, k) if LANG == "es" else EN.get(k, k)
+
+
+def T_SZ(k, sz):
+    return sz * min(1.0, 900 / max(1.0, sa.measure(T(k), sz)))
 
 # ───────────────────────────── voices & script ─────────────────────────────
 sa.KVOICES.update({
@@ -34,11 +60,11 @@ sa.CAP_COLOR.update({"friend": (255, 255, 255), "officer": (255, 255, 255), "pre
 L = "Layl dot drop"
 sa.SCENES = [
     dict(min=8, lines=[
-        ("narr", "In this town, everyone wears a real Crownmark, except me.", None, 0.3),
+        ("narr", "In this town, everyone wears a real Brolex, except me.", None, 0.3),
         ("narr", "Tomorrow, I'm getting executed for it.", None, 0.3),
         ("narr", "Let me explain.", None, 0.25)]),
     dict(min=9, lines=[
-        ("narr", "Here, owning a real Crownmark is mandatory.", None, 0.3),
+        ("narr", "Here, owning a real Brolex is mandatory.", None, 0.3),
         ("narr", "If you don't have one by eighteen, you're a disgrace to society.", "If you don't have one by 18, you're a disgrace to society.", 0.35)]),
     dict(min=10, lines=[
         ("narr", "On my eighteenth birthday, my parents gave me two options.", "On my 18th birthday, my parents gave me two options.", 0.3),
@@ -73,15 +99,68 @@ sa.SCENES = [
 ]
 
 # ───────────────────────────── captions ─────────────────────────────
-HL = [("real", "crownmark"), ("crownmark",), ("executed",), ("mandatory",), ("18",), ("disgrace",), ("18th",),
+HL = [("real", "brolex"), ("brolex",), ("executed",), ("mandatory",), ("18",), ("disgrace",), ("18th",),
       ("kidney",), ("10", "years"), ("layl.drop",), ("affordable",), ("replica",), ("arrived",), ("entire", "savings"),
       ("perfect",), ("one", "week"), ("national", "threat"), ("and", "money"), ("suspicious",), ("president",),
       ("wrist",), ("half", "the", "government"), ("abolished",), ("and", "groceries"), ("20", "minutes"),
       ("3", "weeks")]
 
+if LANG == "es":
+    sa.KVOICES.update({
+        "narr": ([("em_alex", 1.0)], 1.08, "es"),
+        "friend": ([("em_santa", 0.7), ("am_puck", 0.3)], 1.15, "es"),
+        "officer": ([("em_alex", 0.55), ("am_onyx", 0.45)], 0.95, "es"),
+        "pres": ([("em_santa", 0.7), ("bm_george", 0.3)], 0.95, "es"),
+    })
+    LE = "Layl punto drop"
+    sa.SCENES = [
+        dict(min=8, lines=[
+            ("narr", "En este pueblo, todos usan un Brolex de verdad, menos yo.", "En este pueblo, todos usan un Brolex de verdad… menos yo.", 0.3),
+            ("narr", "Mañana me van a ejecutar por eso.", None, 0.3),
+            ("narr", "Déjenme explicarles.", None, 0.25)]),
+        dict(min=9, lines=[
+            ("narr", "Aquí, tener un Brolex original es obligatorio.", None, 0.3),
+            ("narr", "Si no tienes uno a los dieciocho, eres una vergüenza para la sociedad.", "Si no tienes uno a los 18, eres una vergüenza para la sociedad.", 0.35)]),
+        dict(min=10, lines=[
+            ("narr", "En mi cumpleaños dieciocho, mis padres me dieron dos opciones.", "En mi cumpleaños 18, mis padres me dieron dos opciones.", 0.3),
+            ("narr", "Vender un riñón, o pasar diez años pagando un reloj.", "Vender un riñón… o pasar 10 años pagando un reloj.", 0.3),
+            ("narr", f"Entonces descubrí {LE} en Instagram.", "Entonces descubrí layl.drop en Instagram.", 0.3)]),
+        dict(min=9, lines=[
+            ("narr", "Ofrecían réplicas de relojes a precios accesibles.", None, 0.3),
+            ("narr", "Pedí uno, y unos días después, llegó.", None, 0.3),
+            ("narr", "Por fin tenía el estilo, sin gastar todos mis ahorros.", None, 0.3)]),
+        dict(min=10, lines=[
+            ("narr", "Todo era perfecto.", None, 0.3),
+            ("narr", "Hasta que compré un auto, pagué el alquiler, y pedí comida.", "Hasta que compré un auto, pagué el alquiler y pedí comida…", 0.25),
+            ("narr", "Todo en la misma semana.", "todo en la MISMA SEMANA.", 0.2),
+            ("friend", "Bro, ¿cómo todavía tienes dinero?", None, 0.35)]),
+        dict(min=10, lines=[
+            ("narr", "Veinte minutos después, el gobierno me declaró una amenaza nacional.", "20 minutos después, el gobierno me declaró una amenaza nacional.", 0.3),
+            ("narr", "Al parecer, tener un buen reloj, y dinero, era sospechoso.", "Al parecer, tener un buen reloj Y dinero era sospechoso.", 0.3)]),
+        dict(min=10, lines=[
+            ("officer", "¿Quién te vendió este reloj?", None, 0.3),
+            ("narr", f"Confesé. Era una réplica de {LE}.", "Confesé. Era una réplica de layl.drop.", 0.35),
+            ("officer", "Espera. Muéstrame su Instagram.", None, 0.35)]),
+        dict(min=11, lines=[
+            ("narr", "Miles se reunieron a la mañana siguiente.", None, 0.3),
+            ("narr", "Pero justo antes de que pasara, llegó el presidente.", None, 0.3),
+            ("pres", "¡Detengan todo!", None, 0.35),
+            ("narr", "Entonces vi su muñeca.", "Entonces vi su muñeca…", 0.6)]),
+        dict(min=13, tail=4.4, lines=[
+            ("pres", f"¡Yo también compré el mío en {LE}!", None, 0.3),
+            ("narr", "La mitad del gobierno ya conocía la página.", None, 0.35),
+            ("narr", "Tres semanas después, la ley fue abolida.", "3 semanas después, la ley fue abolida.", 0.3),
+            ("narr", "Ahora la gente por fin podía pagar relojes, y comida.", "Ahora la gente por fin podía pagar relojes Y comida.", 0.3)]),
+    ]
+    HL = [("brolex",), ("ejecutar",), ("obligatorio",), ("18",), ("vergüenza",), ("riñón",), ("10", "años"),
+          ("layl.drop",), ("réplicas",), ("réplica",), ("accesibles",), ("llegó",), ("ahorros",), ("perfecto",),
+          ("misma", "semana"), ("amenaza", "nacional"), ("y", "dinero"), ("sospechoso",), ("presidente",),
+          ("muñeca",), ("mitad", "del", "gobierno"), ("abolida",), ("y", "comida"), ("20", "minutos"),
+          ("3", "semanas")]
+
 
 def _norm(w):
-    return w.lower().strip(".,!?…\"'")
+    return w.lower().strip(".,!?…\"'¿¡")
 
 
 def add_captions(caps, text, voice, t0, d):
@@ -165,6 +244,10 @@ def grade(frame, sc, t, cam):
         yy, xx = np.mgrid[0:sa.H, 0:sa.W]
         r = np.sqrt(((xx - sa.W / 2) / (sa.W * 0.6)) ** 2 + ((yy - sa.H / 2) / (sa.H * 0.6)) ** 2)
         _vig = (1 - 0.6 * np.clip(r - 0.3, 0, 1) ** 1.5)[..., None].astype(np.float32)
+    from PIL import ImageFilter
+    br = np.clip(a - 0.62, 0, 1)
+    bi = Image.fromarray((br * 255).astype(np.uint8)).resize((sa.W // 4, sa.H // 4)).filter(ImageFilter.GaussianBlur(9))
+    a = np.clip(a + np.asarray(bi.resize((sa.W, sa.H))).astype(np.float32) / 255.0 * 0.9, 0, 1)
     lum = a.mean(axis=2, keepdims=True)
     a = lum + (a - lum) * 0.95
     a = np.clip((a - 0.5) * 1.15 + 0.47, 0, 1)
@@ -263,7 +346,7 @@ def store(R, t, x=0, z=20):
     for k in range(-3, 4):
         R.box((x + k * 2.0, 3.0, z - 3.12), (0.15, 5.5, 0.06), (230, 200, 120), bias=-0.08, outline=False)
     R.box((x, 9.6, z - 3.1), (13, 2.8, 0.2), (25, 20, 30), bias=-0.06)
-    R.text3d((x, 9.6, z - 3.25), "CROWNMARK", 1.7, GOLD, layer="items", bias=-0.5)
+    R.text3d((x, 9.6, z - 3.25), T("BROLEX"), 1.7, GOLD, layer="items", bias=-0.5)
     crown3d(R, (x, 12.6, z - 3.2), 1.1)
 
 
@@ -310,8 +393,8 @@ def billboard(R, t):
     R.box((0, 4, 14), (0.6, 8, 0.6), (50, 50, 60))
     R.box((0, 11, 14), (14, 6.5, 0.5), (15, 15, 22))
     R.box((0, 11, 13.7), (13.2, 5.8, 0.1), (25, 25, 40), bias=-0.05)
-    R.text3d((0, 12.2, 13.5), "NO CROWNMARK.", 1.35, (245, 245, 250), layer="items", bias=-0.6)
-    R.text3d((0, 10.1, 13.5), "NO RESPECT.", 1.35, (245, 245, 250), layer="items", bias=-0.6)
+    R.text3d((0, 12.2, 13.5), T("NO BROLEX."), 1.35, (245, 245, 250), layer="items", bias=-0.6)
+    R.text3d((0, 10.1, 13.5), T("NO RESPECT."), 1.35, (245, 245, 250), layer="items", bias=-0.6)
     crown3d(R, (0, 15.6, 13.5), 1.0)
     for k in (-5, 0, 5):
         R.box((k, 7.6, 13.2), (0.5, 0.3, 0.6), (255, 240, 200))
@@ -412,14 +495,14 @@ def phone_ui(p, cx, cy, s=1.0, scroll=0.0):
     p.circ(ax, ay, 86 * s, (200, 150, 60)); p.circ(ax, ay, 78 * s, (15, 15, 18))
     crown2d(p, ax, ay - 8 * s, 36 * s)
     p.text(ax, ay + 40 * s, "layl.drop", 14 * s, GOLD)
-    for i, (n, lab) in enumerate((("1,234", "posts"), ("250K", "followers"), ("0", "following"))):
+    for i, (n, lab) in enumerate((("1,234", T("posts")), ("250K", T("followers")), ("0", T("following")))):
         x = cx - 40 * s + i * 150 * s
         p.text(x, ay - 22 * s, n, 34 * s, (20, 20, 20))
-        p.text(x, ay + 22 * s, lab, 22 * s, (90, 90, 90))
-    p.text(cx - w / 2 + 200 * s, top + 380 * s, "Affordable watches.", 28 * s, (20, 20, 20))
-    p.text(cx - w / 2 + 230 * s, top + 420 * s, "Your style. Your budget.", 26 * s, (60, 60, 60))
+        p.text(x, ay + 22 * s, lab, min(22 * s, 140 * s * 22 / max(1, sa.measure(lab, 22))), (90, 90, 90))
+    p.text(cx - w / 2 + 200 * s, top + 380 * s, T("Affordable watches."), 28 * s, (20, 20, 20))
+    p.text(cx - w / 2 + 230 * s, top + 420 * s, T("Your style. Your budget."), 26 * s, (60, 60, 60))
     p.rect(cx - w / 2 + 30 * s, top + 460 * s, cx + w / 2 - 30 * s, top + 520 * s, (40, 120, 240), r=14 * s)
-    p.text(cx, top + 490 * s, "Follow", 28 * s, (255, 255, 255))
+    p.text(cx, top + 490 * s, T("Follow"), 28 * s, (255, 255, 255))
     gy0 = top + 545 * s - scroll * 300 * s
     cell = (w - 8 * s) / 3
     for k in range(15):
@@ -447,13 +530,13 @@ def news(p, t):
     p.rect(40, 330, 1040, 1100, None, outline=(230, 230, 240), w=10)
     p.rect(40, 1100, 1040, 1250, (245, 245, 250))
     p.rect(40, 1020, 420, 1100, (210, 20, 30))
-    p.text(230, 1060, "BREAKING NEWS", 34, (255, 255, 255))
-    p.text(540, 1175, "LOCAL MAN STILL HAS MONEY", 50, (20, 20, 30))
+    p.text(230, 1060, T("BREAKING NEWS"), 34, (255, 255, 255))
+    p.text(540, 1175, T("LOCAL MAN STILL HAS MONEY"), T_SZ("LOCAL MAN STILL HAS MONEY", 50), (20, 20, 30))
     p.rect(40, 1250, 1040, 1300, (20, 30, 70))
-    tick = "AUTHORITIES INVESTIGATE SUSPICIOUSLY NICE WATCH  •  CROWNMARK STOCK UNCHANGED  •  "
+    tick = T("TICKER")
     p.text(540 - (t * 160) % 700 + 300, 1275, tick, 24, (255, 255, 255))
     p.circ(990, 380, 12, (255, 40, 40) if int(t * 2) % 2 else (120, 20, 20))
-    p.text(930, 380, "LIVE", 26, (255, 255, 255))
+    p.text(930, 380, T("LIVE"), 26, (255, 255, 255))
 
 
 def zoom_on(A_key, z, fallback=(540, 960)):
@@ -466,11 +549,11 @@ def w1(p, t, sc):
     if t < S[1] - 0.1:
         night(p)
         v = t / S[1]
-        cam = Cam((lerp(-2, 1.5, v), lerp(7, 5.5, v), lerp(-18, -13, v)), (0, 4.6, 6), fov=54)
+        cam = Cam((lerp(0.5, 2.2, v), lerp(5.6, 5.2, v), lerp(-11.5, -9.5, v)), (-0.6, 4.6, 6), fov=54)
         R = R3(cam)
         city_ground(R); skyline(R); store(R, t)
         As = suits_checking(R, t, [-6.5, -3.8, -1.2, 1.4, 4.0, 6.6], 2.0)
-        F = avatar(R, (0.2, 0, -1.6), 0.0, expr="smile", arms=((1.75, 0.55), (0, 0)), **SUIT(0, shades=True))
+        F = avatar(R, (-1.6, 0, -1.8), 0.35, expr="flat", arms=((1.75, 0.55), (0, 0)), **HERO_SUIT)
         R.flush(p)
         if t > S[0] + 1.8:
             u = ease((t - S[0] - 1.8) / 0.6)
@@ -480,11 +563,10 @@ def w1(p, t, sc):
     ENV["fog"] = None
     sky(p, (30, 30, 36), (30, 30, 36))
     lt = t - S[1]
-    cam = Cam((lerp(-1.0, 0.6, lt / 3), 4.6, -7.5), (0, 3.4, 1.8), fov=54)
+    cam = Cam((lerp(-0.6, 0.6, lt / 3), 5.0, -8.0), (0, 4.2, 0.5), fov=52)
     R = R3(cam)
     prison(R)
-    A = avatar(R, (0, 0, 1.6), 0.0, sit=True, expr="frown", brow="sad", arms=((1.0, 0.2), (0.7, -0.1)), shadow=False,
-               **HERO_JAIL)
+    A = avatar(R, (0, 0, -0.4), 0.0, expr="frown", brow="sad", arms=((1.25, -0.1), (1.25, 0.1)), **HERO_JAIL)
     bars(R)
     R.flush(p)
     p.rect(0, 0, 1080, 1920, (0, 0, 20, 40))
@@ -500,7 +582,7 @@ def w2(p, t, sc):
     half = S[0] + (E[0] - S[0]) / 2
     if t < half:
         night(p)
-        cam = Cam((0.8, 3.0, -6.0 + t * 0.3), (0, 2.6, 1.0), fov=52)
+        cam = Cam((0.3, 3.0, -2.9 + t * 0.08), (0, 2.7, 0.6), fov=52)
         R = R3(cam)
         city_ground(R); skyline(R)
         avatar(R, (-3.2, 0, 2.4), 0.3, expr="smile", **SUIT(1))
@@ -514,10 +596,10 @@ def w2(p, t, sc):
         cam = Cam((1.2, 5.0, -7.5 + lt * 0.4), (0, 4.0, 2), fov=54)
         R = R3(cam)
         ground(R, (200, 195, 205)); wall(R, 6, (170, 160, 150))
-        R.text3d((0, 9.0, 5.9), "CITY BANK", 1.1, (60, 50, 40))
+        R.text3d((0, 9.0, 5.9), T("CITY BANK"), 0.85, (60, 50, 40))
         R.box((0, 1.4, 1.2), (7, 2.8, 1.4), (120, 90, 60))
-        avatar(R, (0, 0, -0.4), 0.0, expr="o", brow="sad", arms=((math.pi * 0.85, 0.45), (math.pi * 0.85, -0.45)), **SUIT(3))
-        sign(R, (0, 2.9, -1.2), 2.2, 2.0, ["LOAN", "$$$$"], size=0.55)
+        avatar(R, (0, 0, -0.4), 0.0, expr="o", brow="sad", arms=((math.pi * 0.92, -0.3), (math.pi * 0.92, 0.3)), **SUIT(3))
+        sign(R, (0, 2.7, -1.15), 2.4, 2.0, [T("LOAN"), "$$$$"], size=0.5)
         R.flush(p)
         return {}
     lt = t - S[1]
@@ -548,8 +630,8 @@ def w3(p, t, sc):
         avatar(R, (-2.8, 0, 2.6), 0.25, expr="flat", **MOM)
         avatar(R, (1.6, 0, 2.6), -0.15, expr="smile", arms=((0.9, 0), (1.5, -0.3)), **DAD)
         avatar(R, (-0.8, 0, -2.2), math.pi * 0.95, **dict(HERO))
-        sign(R, (0.9, 4.0, 0.95), 1.6, 1.0, ["SELL", "KIDNEY"], size=0.32, yaw=-0.15)
-        sign(R, (2.6, 4.2, 1.1), 1.6, 1.0, ["10-YEAR", "LOAN"], size=0.3, yaw=-0.15)
+        sign(R, (0.9, 4.0, 0.95), 1.6, 1.0, [T("SELL"), T("KIDNEY")], size=0.32, yaw=-0.15)
+        sign(R, (2.6, 4.2, 1.1), 1.6, 1.0, [T("10-YEAR"), T("LOAN")], size=0.3, yaw=-0.15)
         R.flush(p)
         return {}
     lt = t - S[2]
@@ -631,7 +713,8 @@ def w5(p, t, sc):
             R = R3(cam)
             city_ground(R); skyline(R)
             car(R, 0.5, 1.0, yaw=0.55)
-            avatar(R, (-2.8, 0, -1.2), 0.4, expr="grin", **HERO_SUIT)
+            R.box((-2.6, 0.8, -2.2), (1.6, 1.6, 1.4), (40, 170, 90))
+            R.text3d((-2.6, 0.8, -2.95), T("FOOD"), 0.4, (255, 255, 255), layer="items", bias=-0.2)
         elif k == 1:
             sky(p, (60, 45, 70), (40, 30, 50)); ENV["fog"] = None
             cam = Cam((0.5, 4.6, -7.0), (0, 3.8, 1.5), fov=52)
@@ -640,7 +723,7 @@ def w5(p, t, sc):
             avatar(R, (-1.6, 0, 1.0), -0.4, expr="smile", arms=((0, 0), (1.4, -0.2)), **HERO_SUIT)
             avatar(R, (1.8, 0, 1.2), 0.4, expr="grin", arms=((1.4, 0.2), (0, 0)), **SUIT(3, shades=False, tie=None))
             R.box((0.1, 3.0, -0.4), (0.9, 0.5, 0.25), (90, 170, 90))
-            sign(R, (0, 7.2, 4.3), 3.6, 1.2, ["RENT: PAID"], bg=(240, 230, 200), size=0.5)
+            sign(R, (0, 7.2, 4.3), 3.6, 1.2, [T("RENT: PAID")], bg=(240, 230, 200), size=0.5)
         else:
             cam = Cam((1.4, 3.4, -6.0), (0, 2.8, 1.5), fov=52)
             R = R3(cam)
@@ -648,7 +731,7 @@ def w5(p, t, sc):
             house(R, 0, 6.5, t, night=True, flag_on=False)
             avatar(R, (1.6, 0, 1.0), -0.3, expr="smile", arms=((1.2, 0.2), (0, 0)), **FRIEND)
             R.box((0.6, 3.0, 0.1), (1.6, 1.6, 1.4), (40, 170, 90))
-            R.text3d((0.6, 3.0, -0.65), "FOOD", 0.45, (255, 255, 255), layer="items", bias=-0.2)
+            R.text3d((0.6, 3.0, -0.65), T("FOOD"), 0.45, (255, 255, 255), layer="items", bias=-0.2)
             avatar(R, (-1.6, 0, 1.6), 0.3, expr="grin", **HERO_SUIT)
         R.flush(p)
         return {}
@@ -663,15 +746,16 @@ def w5(p, t, sc):
         R.flush(p)
         return dict(z=1 + 0.25 * ease(lt / 1.0), cx=540, cy=1000)
     lt = t - S[3]
-    cam = Cam((0.4, 4.9, -4.6), (0, 4.4, 1.0), fov=52)
+    cam = Cam((0.0, 4.9, -6.4), (0, 4.4, 1.0), fov=52)
     R = R3(cam)
     city_ground(R); skyline(R)
-    for i, x in enumerate((-3.8, -1.9, 2.0, 3.9)):
-        avatar(R, (x, 0, 5.0 + (i % 2)), yaw_to(-x, -6) * 0.6, expr="o", arms=((0, 0), (2.4, -0.3)), hold="phone",
+    for i, x in enumerate((-4.6, -2.4, 2.6, 4.8)):
+        avatar(R, (x, 0, 6.5 + (i % 2)), yaw_to(-x, -6) * 0.6, expr="o", arms=((0, 0), (2.4, -0.3)), hold="phone",
                **s3d.folk(i))
-    A = avatar(R, (0, 0, 1.0), 0.0, expr="o", brow="sad", arms=((math.pi * 0.8, 0.3), (math.pi * 0.8, -0.3)), **FRIEND)
+    avatar(R, (-1.45, 0, 1.0), 0.35, expr="flat", arms=((0, 0), (1.9, -0.35)), hold="phone", **HERO_SUIT)
+    A = avatar(R, (1.45, 0, 1.0), -0.35, expr="o", brow="sad", arms=((math.pi * 0.8, 0.3), (math.pi * 0.8, -0.3)), **FRIEND)
     R.flush(p)
-    bubble(p, 540, 430, "BRO, HOW DO YOU STILL HAVE MONEY?!", 52, tail=(0, 1), maxw=760, scale=pop(t, S[3] - 0.05))
+    bubble(p, 540, 430, T("BRO, HOW DO YOU STILL HAVE MONEY?!"), 52, tail=(0, 1), maxw=760, scale=pop(t, S[3] - 0.05))
     if t > E[3] - 0.4:
         sirens(p, t, 45)
     return {}
@@ -731,7 +815,7 @@ def w7(p, t, sc):
         avatar(R, (0.6, 0, 2.6), 0.15, expr="talk", mouth_t=t, arms=((0.9, 0.3), (1.0, -0.3)), **SWAT)
         R.flush(p)
         p.circ(540, 380, 600, (255, 240, 200, 18))
-        bubble(p, 540, 420, "WHO SOLD YOU THIS WATCH?!", 58, tail=(0, 1), maxw=760, scale=pop(t, S[0]))
+        bubble(p, 540, 420, T("WHO SOLD YOU THIS WATCH?!"), 58, tail=(0, 1), maxw=760, scale=pop(t, S[0]))
         return {}
     if t < S[2] - 0.1:
         lt = t - S[1]
@@ -752,7 +836,7 @@ def w7(p, t, sc):
         interrogation(R)
         avatar(R, (0.6, 0, 2.6), 0.15, expr="talk", mouth_t=t, arms=((0, 0), (1.9, -0.4)), hold="phone", **SWAT)
         R.flush(p)
-        bubble(p, 540, 420, "WAIT… SHOW ME THEIR INSTAGRAM.", 54, tail=(0, 1), maxw=760, scale=pop(t, S[2]))
+        bubble(p, 540, 420, T("WAIT… SHOW ME THEIR INSTAGRAM."), 54, tail=(0, 1), maxw=760, scale=pop(t, S[2]))
         return {}
     cam = Cam((0.0, 7.0, -7.5), (0, 4.0, 2.5), fov=54)
     R = R3(cam)
@@ -814,17 +898,19 @@ def w8(p, t, sc):
     if t < S[2] - 0.1:
         lt = t - S[1]
         px = lerp(9, 1.5, ease(lt / 2.2))
-        cam = Cam((2.0, 8.0, -9.5), (px * 0.6, 4.8, 6), fov=54)
+        cam = Cam((-3.2, 7.4, -4.0), (px * 0.7, 5.4, 6.3), fov=52)
         R = R3(cam)
-        plaza(R, t, px)
+        plaza(R, t, px, hero=False)
+        avatar(R, (-1.4, 1.5, 2.4), math.pi + 0.35, **HERO_JAIL)
         R.flush(p)
         return {}
     if t < S[3] - 0.1:
-        cam = Cam((2.2, 6.4, -1.0), (1.5, 6.0, 6.3), fov=50)
+        cam = Cam((-2.8, 7.4, -3.4), (1.5, 6.0, 6.3), fov=50)
         R = R3(cam)
         plaza(R, t, 1.5, ((math.pi * 0.9, 0.3), (0, 0)), "talk", hero=False)
+        avatar(R, (-1.4, 1.5, 2.4), math.pi + 0.35, **HERO_JAIL)
         R.flush(p)
-        bubble(p, 540, 420, "STOP EVERYTHING!", 72, tail=(0, 1), scale=pop(t, S[2]))
+        bubble(p, 540, 420, T("STOP EVERYTHING!"), 72, tail=(0, 1), scale=pop(t, S[2]))
         return {}
     lt = t - S[3]
     if lt > 1.3:
@@ -855,10 +941,10 @@ def w9(p, t, sc):
         s_ = pop(lt, 0.0, 0.4)
         crown2d(p, 540, 520, 90 * s_)
         p.text(540, 720, "layl.drop", 110 * s_, GOLD)
-        p.text(540, 830, "Your style. Your budget. Your choice.", 40 * pop(lt, 0.3), (230, 230, 235))
+        p.text(540, 830, T("Your style. Your budget. Your choice."), 40 * pop(lt, 0.3), (230, 230, 235))
         q = pop(lt, 0.9, 0.4)
-        p.text(540, 1080, "IMAGINE GOING BROKE", 64 * q, (255, 255, 255), stroke=5)
-        p.text(540, 1170, "JUST TO CHECK THE TIME 💀", 58 * q, (255, 255, 255), stroke=5)
+        p.text(540, 1080, T("IMAGINE GOING BROKE"), T_SZ("IMAGINE GOING BROKE", 64) * q, (255, 255, 255), stroke=5)
+        p.text(540, 1170, T("JUST TO CHECK THE TIME 💀"), T_SZ("JUST TO CHECK THE TIME 💀", 58) * q, (255, 255, 255), stroke=5)
         p.text(540, 1330, "@layl.drop", 52 * pop(lt, 1.5, 0.4), GOLD)
         return dict(no_caps=True, no_grade=True)
     night(p)
@@ -867,7 +953,7 @@ def w9(p, t, sc):
         R = R3(cam)
         plaza(R, t, 1.5, ((math.pi * 0.85, 0.4), (0, 0)), "grin", hero=False)
         R.flush(p)
-        bubble(p, 540, 400, "I GOT MINE FROM LAYL.DROP TOO!", 58, tail=(0, 1), maxw=760, scale=pop(t, S[0]))
+        bubble(p, 540, 400, T("I GOT MINE FROM LAYL.DROP TOO!"), 58, tail=(0, 1), maxw=760, scale=pop(t, S[0]))
         return {}
     if t < S[2] - 0.1:
         lt = t - S[1]
@@ -890,7 +976,7 @@ def w9(p, t, sc):
         avatar(R, (x, jump, z), math.sin(i) * 0.3, expr="grin", arms=((math.pi * 0.9, 0.3), (math.pi * 0.9, -0.3)),
                **s3d.folk(i, watch="silver" if i % 2 else "gold"))
         if i in (1, 4, 7):
-            sign(R, (x, 7.6 + jump, z - 0.4), 3.0, 1.4, ["NO MORE", "CROWNMARK LAW!"], size=0.34)
+            sign(R, (x, 7.6 + jump, z - 0.4), 3.0, 1.4, [T("NO MORE"), T("BROLEX LAW!")], size=0.34)
     if t > S[3]:
         for i, x in enumerate((-3.0, 3.0)):
             R.box((x + 1.1, 2.2, -1.2), (1.0, 1.4, 0.8), (200, 160, 110))

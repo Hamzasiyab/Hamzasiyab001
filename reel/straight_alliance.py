@@ -102,9 +102,10 @@ def tts(name, voice, text):
 
 def _tts(voice, text):
     k = kokoro()
-    mix, speed = KVOICES[voice]
+    mix, speed = KVOICES[voice][:2]
+    lang = KVOICES[voice][2] if len(KVOICES[voice]) > 2 else "en-us"
     style = sum(k.get_voice_style(v) * w for v, w in mix)
-    a, sr = k.create(text, voice=style, speed=speed, lang="en-us")
+    a, sr = k.create(text, voice=style, speed=speed, lang=lang)
     a = np.asarray(a, np.float32)
     # resample to SR
     n = int(len(a) * SR / sr)
