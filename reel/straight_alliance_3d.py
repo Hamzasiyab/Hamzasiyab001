@@ -10,6 +10,7 @@ Usage:  python3 straight_alliance_3d.py [--still SECONDS ...] [--out file.mp4]
 """
 import math, os, random, sys
 import numpy as np
+from PIL import Image
 
 import straight_alliance as sa
 from straight_alliance import (P, SS, W, H, clamp, ease, backout, pop, lerp, pill, bubble, heart, sparkle, star,
@@ -95,12 +96,19 @@ FACES = [((1, 0, 0), (4, 5, 7, 6)), ((-1, 0, 0), (0, 2, 3, 1)), ((0, 1, 0), (2, 
 
 
 class R3:
+    """Z-buffered flat-shaded polygon renderer (no painter's-algorithm flicker).
+
+    Opaque polygons are rasterised per pixel with a depth test; translucent ones are blended
+    afterwards back-to-front; 2D "fn" overlays (faces, signs, hearts…) are drawn into a layer and
+    composited with a depth test (constant distance, or exact per-pixel when a plane is given)."""
+
     def __init__(self, cam, gray=False):
         self.cam = cam
-        self.bg, self.decals, self.items = [], [], []
+        self.polys, self.trans, self.fns = [], [], []
+        self.bg = self.decals = self.items = None  # legacy names (layer args are ignored)
 
     # -- primitives
-    def _poly(self, pts, col, n, lst, depth_bias=0.0, outline=True, cull=True):
+    def _poly(self, pts, col, n, lst=None, depth_bias=0.0, outline=True, cull=True):
         pts = np.asarray(pts, float)
         c = pts.mean(0)
         if cull and n is not None and float(n @ (self.cam.e - c)) <= 0:
@@ -108,15 +116,17 @@ class R3:
         C = clip_near(self.cam.to_cam(pts))
         if len(C) < 3:
             return
-        sx, sy = self.cam.scr(C)
         fill = shade(col, n) if n is not None else col
-        depth = float(np.linalg.norm(c - self.cam.e)) + depth_bias
+        depth = float(np.linalg.norm(c - self.cam.e))
         if ENV["fog"]:
             fc_, f0, f1 = ENV["fog"]
             u = clamp((depth - f0) / (f1 - f0)) * 0.85
             fill = tuple(int(a + (b - a) * u) for a, b in zip(fill[:3], fc_)) + tuple(fill[3:])
+        if len(fill) == 4 and fill[3] < 255:
+            self.trans.append((depth + depth_bias, C, fill, depth_bias))
+            return
         ol = tuple(int(v * 0.8) for v in fill[:3]) if outline else None
-        lst.append((depth, 0, list(zip(sx, sy)), fill, ol))
+        self.polys.append((C, fill[:3], ol, depth_bias))
 
     def quad(self, pts, col, n=None, bg=False, decal=False, ref=None, outline=True, cull=True, bias=0.0):
         pts = np.asarray(pts, float)
@@ -124,8 +134,9 @@ class R3:
             n = np.cross(pts[1] - pts[0], pts[2] - pts[0]); n = n / (np.linalg.norm(n) + 1e-9)
             if ref is not None and float(n @ (pts.mean(0) - np.asarray(ref))) < 0:
                 n = -n
-        self._poly(pts, col, np.asarray(n, float), self.bg if bg else self.decals if decal else self.items,
-                   bias, outline, cull)
+        # decals sit on surfaces: pull them slightly towards the camera
+        self._poly(pts, col, np.asarray(n, float), None, bias - (0.01 if decal else 0.0),
+                   outline, cull)
 
     def box(self, center, size, col, M=I3, T=(0, 0, 0), faces=None, outline=True, bias=0.0):
         center = np.asarray(center, float); size = np.asarray(size, float)
@@ -135,36 +146,136 @@ class R3:
             fc = cols.get(n, col)
             if fc is None:
                 continue
-            self._poly(wc[list(idx)], fc, M @ np.array(n, float), self.items, bias, outline)
+            self._poly(wc[list(idx)], fc, M @ np.array(n, float), None, bias, outline)
 
-    def fn(self, depth, f, layer="items"):
-        getattr(self, layer).append((depth, 1, f, None, None))
+    def fn(self, depth, f, layer="items", region=None, plane=None):
+        self.fns.append((depth, f, region, plane))
 
     def text3d(self, p, txt, size_units, fill=(255, 255, 255), stroke=0, layer="decals", bias=-0.02):
         pr = self.cam.proj(p)
         if pr is None:
             return
-        d = float(np.linalg.norm(np.asarray(p) - self.cam.e)) + bias
-        self.fn(d, lambda pp: getattr(pp, 'world_text', pp.text)(pr[0], pr[1], txt, size_units * pr[2], fill, stroke=stroke * pr[2] / 40), layer)
+        d = float(np.linalg.norm(np.asarray(p) - self.cam.e)) + min(bias, -0.05)
+        self.fn(d, lambda pp: getattr(pp, 'world_text', pp.text)(pr[0], pr[1], txt, size_units * pr[2], fill,
+                                                                 stroke=stroke * pr[2] / 40), layer)
 
     def shadow(self, x, z, r=1.4, alpha=70):
         pts = [(x + math.cos(a) * r, 0.02, z + math.sin(a) * r * 0.8) for a in np.linspace(0, 2 * math.pi, 14, endpoint=False)]
         self.quad(pts, (0, 0, 0, alpha), n=np.array([0, 1.0, 0]), decal=True, outline=False)
 
+    # -- rasterisation helpers
+    def _setup(self, C, Wp, Hp, F):
+        x = Wp / 2 + C[:, 0] / C[:, 2] * F
+        y = Hp / 2 - C[:, 1] / C[:, 2] * F
+        iz = 1.0 / C[:, 2]
+        x0, x1 = max(int(math.floor(x.min())), 0), min(int(math.ceil(x.max())) + 1, Wp)
+        y0, y1 = max(int(math.floor(y.min())), 0), min(int(math.ceil(y.max())) + 1, Hp)
+        if x0 >= x1 or y0 >= y1:
+            return None
+        n = len(x)
+        best, bi = 0.0, None
+        for i in range(1, n - 1):
+            for j in range(i + 1, n):
+                ar = abs((x[i] - x[0]) * (y[j] - y[0]) - (x[j] - x[0]) * (y[i] - y[0]))
+                if ar > best:
+                    best, bi = ar, (i, j)
+        if bi is None or best < 1e-6:
+            return None
+        i, j = bi
+        A = np.array([[x[0], y[0], 1.0], [x[i], y[i], 1.0], [x[j], y[j], 1.0]])
+        pa, pb, pc = np.linalg.solve(A, np.array([iz[0], iz[i], iz[j]]))
+        XS = np.arange(x0, x1, dtype=np.float32) + 0.5
+        YS = np.arange(y0, y1, dtype=np.float32) + 0.5
+        xc, yc = x.mean(), y.mean()
+        m = None
+        for k in range(n):
+            xa, ya, xb, yb = x[k], y[k], x[(k + 1) % n], y[(k + 1) % n]
+            L = math.hypot(xb - xa, yb - ya)
+            if L < 1e-9:
+                continue
+            sg = 1.0 if ((xc - xa) * (yb - ya) - (yc - ya) * (xb - xa)) >= 0 else -1.0
+            e = ((XS[None, :] - xa) * ((yb - ya) * sg / L) - (YS[:, None] - ya) * ((xb - xa) * sg / L))
+            m = e if m is None else np.minimum(m, e)
+        if m is None:
+            return None
+        izp = (pa * XS[None, :] + pb * YS[:, None] + pc).astype(np.float32)
+        return x0, x1, y0, y1, m, izp
+
     # -- draw
     def flush(self, p):
-        def draw(it):
-            _, kind, a, fill, ol = it
-            if kind == 1:
-                a(p)
+        img = p.img
+        Wp, Hp = img.size
+        F = self.cam.foc * SS
+        cb = np.array(img.convert("RGB"))
+        zb = np.zeros((Hp, Wp), np.float32)  # 1/z ; 0 = empty
+        for C, fill, ol, bias in self.polys:
+            r = self._setup(C, Wp, Hp, F)
+            if r is None:
+                continue
+            x0, x1, y0, y1, m, izp = r
+            if bias:
+                izp = izp / (1.0 + bias * izp)
+            reg = zb[y0:y1, x0:x1]
+            mk = (m >= -0.25) & (izp > reg)
+            if not mk.any():
+                continue
+            creg = cb[y0:y1, x0:x1]
+            creg[mk] = fill
+            if ol is not None:
+                creg[mk & (m < 2.2)] = ol
+            reg[mk] = izp[mk]
+        for depth, C, fill, bias in sorted(self.trans, key=lambda q: -q[0]):
+            r = self._setup(C, Wp, Hp, F)
+            if r is None:
+                continue
+            x0, x1, y0, y1, m, izp = r
+            if bias:
+                izp = izp / (1.0 + bias * izp)
+            mk = (m >= 0) & (izp >= zb[y0:y1, x0:x1] * 0.999)
+            if not mk.any():
+                continue
+            a = fill[3] / 255.0
+            creg = cb[y0:y1, x0:x1]
+            creg[mk] = (creg[mk] * (1 - a) + np.array(fill[:3]) * a).astype(np.uint8)
+        e, rr, uu, ff = self.cam.e, self.cam.r, self.cam.u, self.cam.f
+        for depth, f, region, plane in sorted(self.fns, key=lambda q: -q[0]):
+            if region is not None:
+                lx0, ly0, lx1, ly1 = region
+                px0, py0 = max(0, int(lx0 * SS)), max(0, int(ly0 * SS))
+                px1, py1 = min(Wp, int(lx1 * SS) + 1), min(Hp, int(ly1 * SS) + 1)
+                if px1 <= px0 or py1 <= py0:
+                    continue
             else:
-                p.d.polygon([(x * SS, y * SS) for x, y in a], fill=fill, outline=ol, width=2 if ol else 0)
-        for it in self.bg:
-            draw(it)
-        for it in sorted(self.decals, key=lambda i: -i[0]):
-            draw(it)
-        for it in sorted(self.items, key=lambda i: -i[0]):
-            draw(it)
+                px0, py0, px1, py1 = 0, 0, Wp, Hp
+            layer = Image.new("RGBA", (px1 - px0, py1 - py0), (0, 0, 0, 0))
+            f(sa_P(layer, px0, py0))
+            bb = layer.getbbox()
+            if not bb:
+                continue
+            lay = np.asarray(layer.crop(bb)).astype(np.float32)
+            gx0, gy0, gx1, gy1 = bb[0] + px0, bb[1] + py0, bb[2] + px0, bb[3] + py0
+            XS = (np.arange(gx0, gx1, dtype=np.float32) + 0.5 - Wp / 2) / F
+            YS = -(np.arange(gy0, gy1, dtype=np.float32) + 0.5 - Hp / 2) / F
+            izr = zb[gy0:gy1, gx0:gx1]
+            zbuf = np.where(izr > 0, 1.0 / np.maximum(izr, 1e-9), 1e9)
+            if plane is not None:
+                P0, nrm = np.asarray(plane[0], float), np.asarray(plane[1], float)
+                nr, nu, nf = float(nrm @ rr), float(nrm @ uu), float(nrm @ ff)
+                den = nr * XS[None, :] + nu * YS[:, None] + nf
+                zpl = float(nrm @ (P0 - e)) / np.where(np.abs(den) < 1e-6, 1e-6, den)
+                vis = zpl <= zbuf + 0.06
+            else:
+                dist = zbuf * np.sqrt(1 + XS[None, :] ** 2 + YS[:, None] ** 2)
+                vis = depth <= dist
+            al = (lay[..., 3:4] / 255.0) * vis[..., None]
+            creg = cb[gy0:gy1, gx0:gx1].astype(np.float32)
+            cb[gy0:gy1, gx0:gx1] = (creg * (1 - al) + lay[..., :3] * al).astype(np.uint8)
+        img.paste(Image.fromarray(cb))
+
+
+def sa_P(layer, ox, oy):
+    from straight_alliance import P as _P
+    return _P(layer, ox, oy)
 
 
 # ───────────────────────────── characters ─────────────────────────────
@@ -308,8 +419,14 @@ def avatar(R, pos, yaw=0.0, s=1.0, skin=(255, 214, 170), shirt=(80, 120, 220), p
     if float(fn_ @ (R.cam.e - fc)) > 0:
         F = lambda x, y: X(Mh, Th, (x, y, -0.632))
         depth = float(np.linalg.norm(fc - R.cam.e)) - 0.05
+        cs = [R.cam.proj(F(qx, qy)) for qx in (-0.9, 0.9) for qy in (-0.9, 0.9)]
+        region = None
+        if all(cs):
+            region = (min(q[0] for q in cs) - 4, min(q[1] for q in cs) - 4, max(q[0] for q in cs) + 4,
+                      max(q[1] for q in cs) + 4)
         R.fn(depth, lambda pp: face(pp, R.cam, F, expr, brow, tear, blush, heart_eyes, eye_glow, glasses,
-                                    mustache, mouth_t, s, shades, pacifier, helmet, red_eyes, eye_bags))
+                                    mustache, mouth_t, s, shades, pacifier, helmet, red_eyes, eye_bags),
+             region=region, plane=(fc, fn_ / np.linalg.norm(fn_)))
     top = R.cam.proj(X(M0, T0, (0, 5.6, 0)))
     head = R.cam.proj(Th)
     rh = R.cam.proj(X(M0 @ rz(ar[1]) @ rx(ar[0]), X(M0, T0, (1.5, 3.9, 0)), (0, -2.0, 0)))

@@ -485,45 +485,53 @@ def rich_text(img, d, x, y, text, size, fill, stroke=0, sfill=(0, 0, 0)):
 
 
 class P:
-    """Painter in 1080x1920 logical coords, drawing onto an SS-scaled canvas."""
+    """Painter in 1080x1920 logical coords, drawing onto an SS-scaled canvas (optionally a sub-region:
+    ox, oy = pixel offset of the canvas inside the full frame)."""
 
-    def __init__(self, img):
+    def __init__(self, img, ox=0, oy=0):
         self.img = img
         self.d = ImageDraw.Draw(img, "RGBA")
+        self.ox, self.oy = ox, oy
+
+    def _x(self, v):
+        return v * SS - self.ox
+
+    def _y(self, v):
+        return v * SS - self.oy
 
     def rect(self, x0, y0, x1, y1, fill, r=0, outline=None, w=0):
         x0, x1 = sorted((x0, x1)); y0, y1 = sorted((y0, y1))
         r = max(0, min(r, (x1 - x0) / 2 - 0.5, (y1 - y0) / 2 - 0.5))
-        self.d.rounded_rectangle([x0 * SS, y0 * SS, x1 * SS, y1 * SS], radius=r * SS, fill=fill,
+        self.d.rounded_rectangle([self._x(x0), self._y(y0), self._x(x1), self._y(y1)], radius=r * SS, fill=fill,
                                  outline=outline, width=int(w * SS))
 
     def ell(self, cx, cy, rx, ry, fill, outline=None, w=0):
-        self.d.ellipse([(cx - rx) * SS, (cy - ry) * SS, (cx + rx) * SS, (cy + ry) * SS], fill=fill,
+        self.d.ellipse([self._x(cx - rx), self._y(cy - ry), self._x(cx + rx), self._y(cy + ry)], fill=fill,
                        outline=outline, width=int(w * SS))
 
     def circ(self, cx, cy, r, fill, **k):
         self.ell(cx, cy, r, r, fill, **k)
 
     def poly(self, pts, fill, outline=None):
-        self.d.polygon([(x * SS, y * SS) for x, y in pts], fill=fill, outline=outline)
+        self.d.polygon([(self._x(x), self._y(y)) for x, y in pts], fill=fill, outline=outline)
 
     def line(self, pts, fill, w, caps=True):
-        self.d.line([(x * SS, y * SS) for x, y in pts], fill=fill, width=max(1, int(w * SS)), joint="curve")
+        self.d.line([(self._x(x), self._y(y)) for x, y in pts], fill=fill, width=max(1, int(w * SS)), joint="curve")
         if caps:
             for x, y in (pts[0], pts[-1]):
                 self.circ(x, y, w / 2, fill)
 
     def arc(self, cx, cy, rx, ry, a0, a1, fill, w):
-        self.d.arc([(cx - rx) * SS, (cy - ry) * SS, (cx + rx) * SS, (cy + ry) * SS], a0, a1, fill=fill,
+        self.d.arc([self._x(cx - rx), self._y(cy - ry), self._x(cx + rx), self._y(cy + ry)], a0, a1, fill=fill,
                    width=max(1, int(w * SS)))
 
     def chord(self, cx, cy, rx, ry, a0, a1, fill):
-        self.d.chord([(cx - rx) * SS, (cy - ry) * SS, (cx + rx) * SS, (cy + ry) * SS], a0, a1, fill=fill)
+        self.d.chord([self._x(cx - rx), self._y(cy - ry), self._x(cx + rx), self._y(cy + ry)], a0, a1, fill=fill)
 
     def text(self, x, y, txt, size, fill=(255, 255, 255), stroke=0, sfill=(0, 0, 0)):
         if size < 3:
             return
-        rich_text(self.img, self.d, x * SS, y * SS, txt, size * SS, fill, stroke * SS, sfill)
+        rich_text(self.img, self.d, self._x(x), self._y(y), txt, size * SS, fill, stroke * SS, sfill)
 
     def paste_rot(self, x, y, txt, size, fill, bg, angle, scale=1.0, outline=None):
         """Text in a box, rotated, centred at x,y (for stamps / signs)."""
@@ -537,7 +545,7 @@ class P:
                              outline=outline, width=bw if outline else 0)
         rich_text(im, dd, im.width / 2, im.height / 2, txt, sz, fill)
         im = im.rotate(angle, expand=True, resample=Image.BICUBIC)
-        self.img.paste(im, (int(x * SS - im.width / 2), int(y * SS - im.height / 2)), im)
+        self.img.paste(im, (int(self._x(x) - im.width / 2), int(self._y(y) - im.height / 2)), im)
 
 
 def gradient(key, top, bot):
