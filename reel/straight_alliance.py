@@ -2,11 +2,11 @@
 """
 "In This Town, Everyone Is Gay Except for Me 💀" — vertical reel renderer.
 
-Renders a 1080x1920 @30fps cartoon reel with offline narration (espeak-ng + MBROLA),
+Renders a 1080x1920 @30fps cartoon reel with offline neural narration (Kokoro TTS),
 synthesized music/SFX and TikTok-style captions.
 
 Usage:  python3 straight_alliance.py [--still SECONDS ...] [--out reel.mp4]
-Needs:  ffmpeg, espeak-ng, mbrola-us1/us2/us3, Pillow, numpy, fonts-noto-color-emoji
+Needs:  ffmpeg, kokoro-onnx (+ model files, auto-downloaded), Pillow, numpy, fonts-noto-color-emoji
 """
 import os, sys, math, random, subprocess, wave, argparse
 from multiprocessing import Pool
@@ -62,22 +62,42 @@ SCENES = [
         ("narr", "because we're apparently becoming too powerful.", None, 0.2)]),
 ]
 
-VOICES = {  # mbrola voice, speed (wpm), pitch (0-99)
-    "narr": ("mb-us2", 168, 45),
-    "emily": ("mb-us1", 150, 62),
-    "kid": ("mb-us3", 172, 66),
-}
 CAP_COLOR = {"narr": (255, 255, 255), "emily": (255, 214, 102), "kid": (120, 230, 255)}
 
 
 # ───────────────────────────── audio: voice ─────────────────────────────
+KOKORO_DIR = os.path.join(BUILD, "kokoro")
+KOKORO_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
+# voice -> ([(kokoro voice, weight), ...], speed)
+KVOICES = {
+    "narr": ([("am_onyx", 0.7), ("am_michael", 0.3)], 1.12),   # deep, natural male narrator
+    "emily": ([("af_heart", 1.0)], 1.0),
+    "kid": ([("am_puck", 1.0)], 1.08),
+}
+_kok = {}
+
+
+def kokoro():
+    """Neural TTS (Kokoro, offline). Downloads the model files on first use."""
+    if "k" not in _kok:
+        from kokoro_onnx import Kokoro
+        os.makedirs(KOKORO_DIR, exist_ok=True)
+        for fn in ("kokoro-v1.0.onnx", "voices-v1.0.bin"):
+            if not os.path.exists(os.path.join(KOKORO_DIR, fn)):
+                subprocess.run(["curl", "-sSL", "-o", os.path.join(KOKORO_DIR, fn), KOKORO_URL + fn], check=True)
+        _kok["k"] = Kokoro(os.path.join(KOKORO_DIR, "kokoro-v1.0.onnx"), os.path.join(KOKORO_DIR, "voices-v1.0.bin"))
+    return _kok["k"]
+
+
 def tts(name, voice, text):
-    v, sp, pi = VOICES[voice]
-    raw, out = f"{BUILD}/{name}_raw.wav", f"{BUILD}/{name}.wav"
-    subprocess.run(["espeak-ng", "-v", v, "-s", str(sp), "-p", str(pi), "-w", raw, text], check=True)
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw, "-ar", str(SR), "-ac", "1", out], check=True)
-    with wave.open(out) as w:
-        a = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768
+    k = kokoro()
+    mix, speed = KVOICES[voice]
+    style = sum(k.get_voice_style(v) * w for v, w in mix)
+    a, sr = k.create(text, voice=style, speed=speed, lang="en-us")
+    a = np.asarray(a, np.float32)
+    # resample to SR
+    n = int(len(a) * SR / sr)
+    a = np.interp(np.linspace(0, len(a) - 1, n), np.arange(len(a)), a).astype(np.float32)
     idx = np.where(np.abs(a) > 0.02)[0]
     a = a[max(0, idx[0] - 300): idx[-1] + 1500]
     return a / (np.abs(a).max() + 1e-6) * 0.92
