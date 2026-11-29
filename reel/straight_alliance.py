@@ -144,6 +144,8 @@ def _tts(voice, text):
     # resample to SR
     n = int(len(a) * SR / sr)
     a = np.interp(np.linspace(0, len(a) - 1, n), np.arange(len(a)), a).astype(np.float32)
+    if len(KVOICES[voice]) > 3 and KVOICES[voice][3] != 1.0:
+        a = _pitch(a, KVOICES[voice][3])
     idx = np.where(np.abs(a) > 0.02)[0]
     a = a[max(0, idx[0] - 300): idx[-1] + 1500]
     return a / (np.abs(a).max() + 1e-6) * 0.92

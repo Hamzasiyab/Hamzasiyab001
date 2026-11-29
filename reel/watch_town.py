@@ -108,7 +108,7 @@ HL = [("real", "brolex"), ("brolex",), ("executed",), ("mandatory",), ("18",), (
 if LANG == "es":
     PIPER = os.path.join(sa.BUILD, "piper")
     sa.KVOICES.update({
-        "narr": (f"{PIPER}/vits-piper-es_ES-davefx-medium/es_ES-davefx-medium.onnx", 0.82, 0.75, 1.0, 1.13),
+        "narr": ([("em_santa", 0.5), ("em_alex", 0.5)], 0.96, "es", 1.2),
         "friend": ([("em_santa", 0.7), ("am_puck", 0.3)], 1.15, "es"),
         "officer": (f"{PIPER}/vits-piper-es_ES-sharvard-medium/es_ES-sharvard-medium.onnx", 0.92, 0.7, 0.9),
         "pres": ([("em_alex", 0.7), ("bm_george", 0.3)], 0.95, "es"),
