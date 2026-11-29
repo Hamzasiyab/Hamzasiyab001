@@ -136,7 +136,20 @@ def build_timeline():
     return scenes, clips, caps, t_glob
 
 
+STYLE = dict(word_caps=False, hook=True, flash=True, post=None,
+             cap_font="/usr/share/fonts/truetype/open-sans/OpenSans-Bold.ttf", cap_y=1250, cap_size=92)
+
+
 def add_captions(caps, text, voice, t0, d):
+    if STYLE["word_caps"]:
+        words = [w_ for w_ in text.replace('"', "").split() if not all(is_emoji(c) or ord(c) == 0xFE0F for c in w_)]
+        wt = [len(w_) + 2 + (4 if w_[-1] in ",;" else 6 if w_[-1] in ".?!…" else 0) for w_ in words]
+        t = t0
+        for w_, k in zip(words, wt):
+            dd = d * k / sum(wt)
+            caps.append((t, t + dd, w_, CAP_COLOR[voice]))
+            t += dd
+        return
     words = text.split()
     chunks, cur = [], []
     for w_ in words:
@@ -1428,9 +1441,11 @@ def render_frame(T, scenes, caps):
     if cam.get("gray"):
         frame = ImageEnhance.Color(frame).enhance(0.12)
         frame = ImageEnhance.Brightness(frame).enhance(0.8)
+    if STYLE["post"]:
+        frame = STYLE["post"](frame, sc, t, cam)
     d = ImageDraw.Draw(frame, "RGBA")
     # hook title for the first scene
-    if sc["idx"] == 0:
+    if sc["idx"] == 0 and STYLE["hook"]:
         txt = "EVERYONE IS GAY EXCEPT ME 💀"
         s_ = backout(T / 0.4)
         sz = 52 * s_
@@ -1439,10 +1454,16 @@ def render_frame(T, scenes, caps):
             d.rounded_rectangle([540 - w_ / 2, 230 - sz, 540 + w_ / 2, 230 + sz], radius=sz, fill=(255, 255, 255))
             rich_text(frame, d, 540, 230, txt, sz, (20, 20, 20))
     # flash on scene cuts
-    if sc["idx"] > 0 and t < 0.16:
+    if STYLE["flash"] and sc["idx"] > 0 and t < 0.16:
         d.rectangle([0, 0, W, H], fill=(255, 255, 255, int(200 * (1 - t / 0.16))))
     # captions
     for c0, c1, txt, col in caps:
+        if c0 <= T < c1 and STYLE["word_caps"] and not cam.get("no_caps"):
+            f_ = ImageFont.truetype(STYLE["cap_font"], int(STYLE["cap_size"] * (1.08 - 0.08 * clamp((T - c0) / 0.08))))
+            y_ = cam.get("cap_y", STYLE["cap_y"])
+            d.text((540, y_ + 6), txt, font=f_, fill=(0, 0, 0, 140), anchor="mm", stroke_width=4, stroke_fill=(0, 0, 0, 70))
+            d.text((540, y_), txt, font=f_, fill=(255, 255, 255), anchor="mm", stroke_width=2, stroke_fill=(30, 30, 30, 160))
+            break
         if c0 <= T < c1:
             txt = txt.upper()
             sz = 76

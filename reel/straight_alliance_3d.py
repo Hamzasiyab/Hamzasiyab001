@@ -18,6 +18,7 @@ from straight_alliance import (P, SS, W, H, clamp, ease, backout, pop, lerp, pil
 # ───────────────────────────── 3D core ─────────────────────────────
 LIGHT = np.array([0.45, 1.0, -0.6]); LIGHT = LIGHT / np.linalg.norm(LIGHT)
 NEAR = 0.25
+STORY = False  # set by straight_alliance_story.py
 ZOOM = 0.74  # <1 = wider framing for the vertical format
 
 
@@ -77,7 +78,11 @@ def clip_near(C):
     return np.array(out) if out else np.zeros((0, 3))
 
 
-def shade(col, n, amb=0.6):
+ENV = dict(amb=0.5, fog=None)  # fog = (rgb, start_dist, end_dist)
+
+
+def shade(col, n, amb=None):
+    amb = ENV["amb"] if amb is None else amb
     k = amb + (1 - amb) * max(0.0, float(n @ LIGHT))
     out = tuple(min(255, int(c * k)) for c in col[:3])
     return out + (col[3],) if len(col) == 4 else out
@@ -105,8 +110,12 @@ class R3:
             return
         sx, sy = self.cam.scr(C)
         fill = shade(col, n) if n is not None else col
-        ol = tuple(int(v * 0.72) for v in fill[:3]) if outline else None
         depth = float(np.linalg.norm(c - self.cam.e)) + depth_bias
+        if ENV["fog"]:
+            fc_, f0, f1 = ENV["fog"]
+            u = clamp((depth - f0) / (f1 - f0)) * 0.85
+            fill = tuple(int(a + (b - a) * u) for a, b in zip(fill[:3], fc_)) + tuple(fill[3:])
+        ol = tuple(int(v * 0.8) for v in fill[:3]) if outline else None
         lst.append((depth, 0, list(zip(sx, sy)), fill, ol))
 
     def quad(self, pts, col, n=None, bg=False, decal=False, ref=None, outline=True, cull=True, bias=0.0):
@@ -136,7 +145,7 @@ class R3:
         if pr is None:
             return
         d = float(np.linalg.norm(np.asarray(p) - self.cam.e)) + bias
-        self.fn(d, lambda pp: pp.text(pr[0], pr[1], txt, size_units * pr[2], fill, stroke=stroke * pr[2] / 40), layer)
+        self.fn(d, lambda pp: getattr(pp, 'world_text', pp.text)(pr[0], pr[1], txt, size_units * pr[2], fill, stroke=stroke * pr[2] / 40), layer)
 
     def shadow(self, x, z, r=1.4, alpha=70):
         pts = [(x + math.cos(a) * r, 0.02, z + math.sin(a) * r * 0.8) for a in np.linspace(0, 2 * math.pi, 14, endpoint=False)]
@@ -191,7 +200,8 @@ def avatar(R, pos, yaw=0.0, s=1.0, skin=(255, 214, 170), shirt=(80, 120, 220), p
         if legs_pose:
             a = legs_pose[0 if side < 0 else 1]
         Ml = M0 @ rx(a); Tl = X(M0, T0, (side * 0.5, 2.0, 0))
-        R.box((0, -1.0, 0), (0.97, 2.0, 1.0), pants, Ml, Tl)
+        R.box((0, -0.85, 0), (0.97, 1.7, 1.0), pants, Ml, Tl)
+        R.box((0, -1.85, -0.04), (1.0, 0.3, 1.08), (235, 235, 240), Ml, Tl)
     # torso
     R.box((0, 3.0, 0), (2.0, 2.0, 1.0), shirt, M0, T0)
     if sash:
@@ -205,7 +215,10 @@ def avatar(R, pos, yaw=0.0, s=1.0, skin=(255, 214, 170), shirt=(80, 120, 220), p
             pitch = -side * sw * 0.9
         Ma = M0 @ rz(roll) @ rx(pitch); Ta = X(M0, T0, (side * 1.5, 3.9, 0))
         R.box((0, -0.95, 0), (0.97, 2.0, 1.0), shirt, Ma, Ta, faces={(0, -1, 0): skin})
-        R.box((0, -1.75, 0), (0.98, 0.4, 1.01), skin, Ma, Ta)
+        R.box((0, -1.6, 0), (0.98, 0.7, 1.01), skin, Ma, Ta)
+        st = tuple(min(255, int(v * 0.5 + 128)) for v in shirt)
+        R.box((0, -1.02, 0), (1.0, 0.1, 1.03), st, Ma, Ta, outline=False)
+        R.box((0, -1.2, 0), (1.0, 0.1, 1.03), st, Ma, Ta, outline=False)
     # head
     Mh = M0 @ ry(look * 0.45); Th = X(M0, T0, (0, 4.66, 0))
     R.box((0, 0, 0), (1.25, 1.25, 1.25), skin, Mh, Th)
@@ -215,6 +228,9 @@ def avatar(R, pos, yaw=0.0, s=1.0, skin=(255, 214, 170), shirt=(80, 120, 220), p
         R.box((0, 0.25, 0.6), (1.34, 0.8, 0.22), hc, Mh, Th)
         R.box((-0.64, 0.3, 0.2), (0.12, 0.6, 1.0), hc, Mh, Th)
         R.box((0.64, 0.3, 0.2), (0.12, 0.6, 1.0), hc, Mh, Th)
+    if style in ("short", "spiky", "curly", "ponytail", "bun"):
+        R.box((0.1, 0.42, -0.62), (1.2, 0.3, 0.16), hc, Mh, Th)
+        R.box((-0.45, 0.32, -0.62), (0.3, 0.3, 0.16), hc, Mh, Th)
     if style == "long":
         R.box((0, -0.2, 0.62), (1.36, 1.7, 0.26), hc, Mh, Th)
         R.box((-0.66, -0.1, 0.25), (0.14, 1.4, 0.9), hc, Mh, Th)
@@ -256,6 +272,9 @@ def avatar(R, pos, yaw=0.0, s=1.0, skin=(255, 214, 170), shirt=(80, 120, 220), p
 
 
 def face(pp, cam, F, expr, brow, tear, blush, heart_eyes, eye_glow, glasses, mustache, mouth_t, s):
+    for q in ((-0.6, -0.6), (0.6, -0.6), (0, 0.6), (0, 0)):
+        if cam.proj(F(*q)) is None:
+            return
     def P2(x, y):
         r = cam.proj(F(x, y))
         return (r[0], r[1]) if r else (0, 0)
@@ -360,7 +379,7 @@ def folk(i, **kw):
 
 
 # ───────────────────────────── environment ─────────────────────────────
-def sky(p, top=(110, 190, 255), bot=(225, 240, 255)):
+def sky(p, top=(38, 52, 105), bot=(245, 150, 105)):
     p.img.paste(gradient(("sky3",) + top + bot, top, bot))
 
 
@@ -415,7 +434,14 @@ def house(R, x, z, t, w=5.4, h=5.0, d=5.0, col=(255, 190, 200), roof=(200, 60, 9
     R.quad([(x - w / 2, h, z0 + 0.3), (x - w / 2, h + rh - 0.1, z), (x - w / 2, h, z1 - 0.3)], col, ref=ref)
     R.quad([(x + w / 2, h, z0 + 0.3), (x + w / 2, h + rh - 0.1, z), (x + w / 2, h, z1 - 0.3)], col, ref=ref)
     fz = z - d / 2 - 0.02
-    R.box((x, 1.2, fz), (1.1, 2.4, 0.08), (120, 70, 40), bias=-0.05)
+    sd = tuple(int(v * 0.82) for v in col)
+    for k in range(1, int(h / 0.45)):
+        R.quad([(x - w / 2, k * 0.45, fz - 0.01), (x - w / 2, k * 0.45 + 0.05, fz - 0.01),
+                (x + w / 2, k * 0.45 + 0.05, fz - 0.01), (x + w / 2, k * 0.45, fz - 0.01)], sd,
+               n=np.array([0, 0, -1.0]), bias=-0.02, outline=False)
+    R.box((x, 0.25, fz), (w + 0.1, 0.5, 0.12), (150, 70, 60), bias=-0.03)
+    R.box((x, 1.25, fz), (1.4, 2.6, 0.06), (245, 245, 245), bias=-0.04)
+    R.box((x, 1.2, fz), (1.1, 2.4, 0.08), (60, 40, 35), bias=-0.05)
     for wx in (x - w * 0.3, x + w * 0.3):
         wy = h * 0.62
         if eyes:
@@ -426,7 +452,8 @@ def house(R, x, z, t, w=5.4, h=5.0, d=5.0, col=(255, 190, 200), roof=(200, 60, 9
             R.box((wx - 0.6, wy, fz - 0.05), (0.25, 1.5, 0.05), (170, 60, 80), bias=-0.12)
             R.box((wx + 0.6, wy, fz - 0.05), (0.25, 1.5, 0.05), (170, 60, 80), bias=-0.12)
         else:
-            R.box((wx, wy, fz), (1.3, 1.3, 0.08), (255, 230, 150) if not night else (255, 210, 110), bias=-0.05)
+            R.box((wx, wy, fz), (1.55, 1.55, 0.06), (245, 245, 245), bias=-0.04)
+            R.box((wx, wy, fz), (1.3, 1.3, 0.08), (255, 215, 130) if not night else (255, 200, 100), bias=-0.05)
             R.box((wx, wy, fz - 0.05), (0.1, 1.3, 0.04), (255, 255, 255), bias=-0.1, outline=False)
     if flag_on:
         flag(R, x + w / 2 - 0.3, h + 1.9, fz - 0.4, t, ph)
@@ -490,7 +517,15 @@ def s1(p, t, sc):
     sky(p)
     u = ease((t - 1.0) / 4.0)
     hz = lerp(3.0, 0.0, ease(t / 5.5))
-    cam = Cam((lerp(0, 0.5, u), lerp(9.5, 6.4, u), lerp(-24, -11.5, u)), (0, lerp(4.5, 4.4, u), lerp(6, hz, u)))
+    ENV["fog"] = ((150, 110, 120), 16, 70)
+    if t < S[1]:
+        v = t / S[1]
+        cam = Cam((lerp(-7, 1, v), lerp(15, 9, v), lerp(-24, -18, v)), (lerp(-2, 0, v), 2.5, lerp(8, 3, v)))
+    elif t < S[1] + 1.6:
+        cam = Cam((1.4, 2.0, hz - 7.5), (0, 4.4, hz), fov=50)
+    else:
+        v = ease((t - S[1] - 1.6) / 2.0)
+        cam = Cam((0.6, 4.9, hz - lerp(4.6, 3.6, v)), (0, 4.75, hz), fov=50)
     R = R3(cam)
     street(R, t)
     k = 0
@@ -607,7 +642,9 @@ def s2(p, t, sc):
     lt = t - S[3]
     sky(p, (255, 236, 205), (240, 200, 160))
     u = ease(lt / 4)
-    cam = Cam((0, lerp(8.5, 6.2, u), lerp(-15, -7.5, u)), (0, lerp(3.2, 3.6, u), 2.0), fov=56)
+    cam = Cam((0, lerp(8.5, 6.2, u), lerp(-15, -9.5, u)), (0, lerp(3.2, 3.6, u), 2.0), fov=56)
+    if lt > 1.9:
+        cam = Cam((0.9, 4.7, lerp(-2.4, -1.6, ease((lt - 1.9) / 3))), (0, 4.3, 2.3), fov=52)
     R = R3(cam)
     room(R, (255, 230, 200), (160, 110, 70), back=9)
     R.box((0, 9.5, 2), (1.2, 0.6, 1.2), (255, 240, 170), outline=False)
@@ -660,6 +697,13 @@ def s3(p, t, sc):
     shake = 0.12 * math.sin(t * 60) if S[2] < t < S[2] + 0.4 else 0
     cam = Cam((lerp(0.5, -1.2, zoom) + shake, lerp(5.6, 5.2, zoom), lerp(-14.5, -10.5, zoom)),
               (lerp(0, -1.5, zoom), 4.6, 3), fov=56)
+    d1 = E[1] - S[1]
+    if S[1] <= t < S[1] + d1 / 2:
+        cam = Cam((-1.0, 2.4, -6.5), (-3.0, 4.6, 3.0), fov=54)
+    elif S[1] + d1 / 2 <= t < S[2]:
+        cam = Cam((2.4, 4.8, -3.6), (3.6, 4.0, 1.6), fov=52)
+    elif t >= S[2]:
+        cam = Cam((-1.0, 4.9, -3.8 + 0.3 * (t - S[2])), (-2.2, 4.6, 1.2), fov=52)
     R = R3(cam)
     classroom(R, t)
     group = [(-5.0, 4.0, 0), (-2.9, 4.6, 2), (-1.2, 3.2, 4), (-4.2, 1.8, 6), (-2.2, 1.2, 3)]
@@ -713,7 +757,16 @@ def s4(p, t, sc):
     ex = lerp(-14, -1.2, ease((t - S[1]) / 2.6)) if t > S[1] else -20
     frozen = t > S[1] + 1.3
     u = ease((t - S[3]) / 0.8) if t > S[3] else 0
-    cam = Cam((lerp(0, 1.0, u), lerp(7.5, 6.0, u), lerp(-19, -13, u)), (lerp(-0.5, 0.6, u), 3.6, 3), fov=54)
+    ENV["fog"] = ((150, 110, 120), 16, 70)
+    if t < S[1]:
+        v = t / S[1]
+        cam = Cam((lerp(-5, 3, v), 10, -21), (0, 3, 8), fov=54)
+    elif t < S[2]:
+        cam = Cam((ex + 4.5, 2.8, -8.5), (ex + 0.8, 3.8, 0), fov=52)
+    elif t < S[3]:
+        cam = Cam((0, 7.5, -19), (-0.5, 3.6, 3), fov=54)
+    else:
+        cam = Cam((2.0, 4.9, -6.6), (4.6, 4.7, -2.2), fov=50)
     R = R3(cam)
     street(R, t)
     spots = [(-7, 7.0, 0), (-4.2, 7.5, 1), (4.0, 7.2, 2), (6.8, 6.8, 3), (-1.0, 9.0, 4), (1.8, 9.2, 5)]
@@ -747,7 +800,7 @@ def s4(p, t, sc):
             sparkle(p, EA["head"][0] + math.cos(a) * 170, EA["head"][1] + 120 + math.sin(a) * 220, 22 + 8 * math.sin(t * 9 + k),
                     (255, 240, 120))
         pill(p, 540, 560, "WAIT… SHE'S STRAIGHT?! 😳", 44, (30, 30, 40), scale=pop(t, S[3] + 0.3))
-    if t < S[1] + 0.2:
+    if False:
         u2 = pop(t, 0.2, 0.35)
         p.rect(0, 0, 1080, 1920, (0, 0, 0, 120))
         cx, cy, s = 540, 900, u2
@@ -761,16 +814,27 @@ def s4(p, t, sc):
 
 def s5(p, t, sc):
     S, E = sc["starts"], sc["ends"]
-    p.img.paste(gradient(("emo",), (255, 170, 210), (170, 140, 255)))
-    rays(p, 540, 1000, t, (255, 255, 255, 40))
+    if STORY:
+        sky(p)
+        ENV["fog"] = ((150, 110, 120), 14, 60)
+    else:
+        p.img.paste(gradient(("emo",), (255, 170, 210), (170, 140, 255)))
+        rays(p, 540, 1000, t, (255, 255, 255, 40))
     hs = S[3] + 0.3
     ang = 0.0 if t < hs else (t - hs) * 0.18
     dist = 15.5 if t < hs else lerp(15.5, 11.5, ease((t - hs) / 2.5))
     cam = Cam((math.sin(ang) * dist, 5.2, -math.cos(ang) * dist), (0, 3.4, 0), fov=50)
+    if S[1] <= t < S[2]:
+        cam = Cam((-0.4, 5.0, -4.2), (2.1, 4.6, 0), fov=50)
+    elif S[2] <= t < hs:
+        cam = Cam((0.4, 5.0, -4.2), (-2.1, 4.6, 0), fov=50)
     R = R3(cam)
-    R.box((0, -0.25, 0), (14, 0.5, 8), (240, 150, 210), outline=False)
-    for k in range(-3, 4):
-        R.box((k * 2.0, 0.01, -4.0), (1.9, 0.02, 0.02), (255, 200, 235), outline=False)
+    if STORY:
+        street(R, t)
+    else:
+        R.box((0, -0.25, 0), (14, 0.5, 8), (240, 150, 210), outline=False)
+        for k in range(-3, 4):
+            R.box((k * 2.0, 0.01, -4.0), (1.9, 0.02, 0.02), (255, 200, 235), outline=False)
     hero_x = lerp(-6.0, -2.1, ease(t / 1.6))
     if t > hs:
         hero_x = lerp(-2.1, -1.75, ease((t - hs) / 0.5))
@@ -835,6 +899,8 @@ def s6(p, t, sc):
     if t < S[1] - 0.1:
         sky(p, (40, 40, 100), (180, 100, 140))
         cam = Cam((0, 5.5, -14 + t * 0.6), (0, 4.5, 6), fov=54)
+        if t < S[1] * 0.5:
+            cam = Cam((-0.5 + t * 0.4, 3.6, 4.5), (0.2, 3.3, 11), fov=50)
         R = R3(cam)
         street(R, t, eyes=True, night=True, look=math.sin(t * 2.5))
         avatar(R, (-1.5, 0, 1.0), 0.4, expr="o", **MAIN)
@@ -913,7 +979,16 @@ def s7(p, t, sc):
     if t < S[3]:
         sky(p, (120, 60, 70), (60, 30, 40))
         u = ease((t - S[1]) / 1.5) if t > S[1] else 0
-        cam = Cam((lerp(0, 0.4, u), lerp(11.0, 10.0, u), lerp(-16, -13.0, u)), (lerp(0, 0.4, u), lerp(4.2, 5.4, u), 4), fov=54)
+        cam = Cam((0, 11.0, -16), (0, 4.2, 4), fov=54)
+        ex_ = lerp(11, 0.4, ease((t - 0.5) / 2.6))
+        if frozen or t >= freeze_t:
+            pass
+        elif t < 3.1:
+            cam = Cam((ex_ - 2.0, 4.4, -1.5), (ex_, 5.4, 5.6), fov=52)
+        elif t < S[1]:
+            cam = Cam((0.4, 5.6, -1.8), (0.4, 5.4, 5.6), fov=52)
+        else:
+            cam = Cam((-1.0, 6.3, 0.6), (0.4, 5.9, 5.6), fov=50)
         R = R3(cam)
         town_hall(R, tt)
         ex = lerp(11, 0.4, ease((t - 0.5) / 2.6))
@@ -986,10 +1061,16 @@ def s8(p, t, sc):
             p.text(540 + sh, y, txt, sz * s_, (255, 255, 255), stroke=10, sfill=(160, 40, 220))
         p.text(540, 1250, "💀", 220 * pop(lt, 0.35, 0.4))
         return {}
-    sky(p, (140, 210, 255), (220, 245, 255))
+    sky(p)
+    ENV["fog"] = ((150, 110, 120), 14, 60)
     power = t > S[2]
     sh = 0.15 * math.sin(t * 55) if power else 0
     cam = Cam((sh, 5.4, -12 + min(t, 5) * 0.3), (0, 3.4, 2), fov=56)
+    if S[1] - 0.2 <= t < S[1] + 0.9:
+        mx_ = lerp(12, 5.0, ease((t - S[1] + 0.2) / 0.8))
+        cam = Cam((mx_ - 3.6, 5.0, 0.0), (mx_, 4.8, 5.0), fov=52)
+    elif power:
+        cam = Cam((sh, 1.8, -6.5), (0, 4.2, 2.1), fov=56)
     R = R3(cam)
     ground(R, (110, 195, 100))
     strip(R, -40, 40, -3.5, -1.5, (220, 200, 160))
