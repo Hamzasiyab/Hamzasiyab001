@@ -1457,6 +1457,9 @@ def render_frame(T, scenes, caps):
     if STYLE["flash"] and sc["idx"] > 0 and t < 0.16:
         d.rectangle([0, 0, W, H], fill=(255, 255, 255, int(200 * (1 - t / 0.16))))
     # captions
+    if STYLE.get("cap_fn"):
+        STYLE["cap_fn"](frame, d, T, caps, cam)
+        return frame
     for c0, c1, txt, col in caps:
         if c0 <= T < c1 and STYLE["word_caps"] and not cam.get("no_caps"):
             f_ = ImageFont.truetype(STYLE["cap_font"], int(STYLE["cap_size"] * (1.08 - 0.08 * clamp((T - c0) / 0.08))))

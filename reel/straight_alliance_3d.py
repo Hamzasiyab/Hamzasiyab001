@@ -178,7 +178,8 @@ def X(M, T, local):
 def avatar(R, pos, yaw=0.0, s=1.0, skin=(255, 214, 170), shirt=(80, 120, 220), pants=(50, 50, 70),
            hair=(60, 40, 30), style="short", expr="smile", look=0.0, walk=None, arms=None, sit=False, bob=0.0,
            tear=0.0, blush=False, heart_eyes=False, eye_glow=False, brow=None, hat=None, sash=None,
-           mustache=None, beard=None, glasses=False, mouth_t=0.0, glow=None, flip=1, legs_pose=None, shadow=True):
+           mustache=None, beard=None, glasses=False, mouth_t=0.0, glow=None, flip=1, legs_pose=None, shadow=True,
+           shades=False, watch=None, tie=None, helmet=False, pacifier=False, vest=False, hold=None, shoes=(235, 235, 240)):
     """Blocky avatar standing at pos (feet). Front faces -z at yaw 0. Returns anchor screen points."""
     px, py, pz = pos
     M0 = ry(yaw) * s
@@ -201,13 +202,22 @@ def avatar(R, pos, yaw=0.0, s=1.0, skin=(255, 214, 170), shirt=(80, 120, 220), p
             a = legs_pose[0 if side < 0 else 1]
         Ml = M0 @ rx(a); Tl = X(M0, T0, (side * 0.5, 2.0, 0))
         R.box((0, -0.85, 0), (0.97, 1.7, 1.0), pants, Ml, Tl)
-        R.box((0, -1.85, -0.04), (1.0, 0.3, 1.08), (235, 235, 240), Ml, Tl)
+        R.box((0, -1.85, -0.04), (1.0, 0.3, 1.08), shoes, Ml, Tl)
     # torso
     R.box((0, 3.0, 0), (2.0, 2.0, 1.0), shirt, M0, T0)
     if sash:
         pts = [(-0.95, 3.95, -0.51), (-0.55, 3.98, -0.51), (0.98, 2.35, -0.51), (0.98, 2.0, -0.51), (0.75, 2.02, -0.51)]
         R.quad([X(M0, T0, q) for q in pts], (200, 30, 40), n=M0 @ np.array([0, 0, -1.0]) / s, bias=-0.03)
         R.box((0.35, 3.3, -0.52), (0.3, 0.3, 0.05), (255, 210, 60), M0, T0, bias=-0.05)
+    if tie:
+        R.quad([X(M0, T0, q) for q in [(-0.45, 4.0, -0.52), (0.45, 4.0, -0.52), (0, 3.55, -0.52)]], (245, 245, 245),
+               n=M0 @ np.array([0, 0, -1.0]) / s, bias=-0.03, outline=False)
+        R.quad([X(M0, T0, q) for q in [(-0.12, 3.85, -0.53), (0.12, 3.85, -0.53), (0.16, 2.5, -0.53), (0, 2.3, -0.53), (-0.16, 2.5, -0.53)]],
+               tie, n=M0 @ np.array([0, 0, -1.0]) / s, bias=-0.05, outline=False)
+    if vest:
+        R.box((0, 3.1, 0), (2.12, 1.7, 1.14), (45, 48, 55), M0, T0)
+        R.box((0, 3.3, -0.58), (1.3, 0.32, 0.04), (230, 230, 235), M0, T0, bias=-0.05, outline=False)
+    hands = {}
     # arms
     al, ar = arms or ((0.0, 0.0), (0.0, 0.0))
     for side, (pitch, roll) in ((-1, al), (1, ar)):
@@ -219,6 +229,14 @@ def avatar(R, pos, yaw=0.0, s=1.0, skin=(255, 214, 170), shirt=(80, 120, 220), p
         st = tuple(min(255, int(v * 0.5 + 128)) for v in shirt)
         R.box((0, -1.02, 0), (1.0, 0.1, 1.03), st, Ma, Ta, outline=False)
         R.box((0, -1.2, 0), (1.0, 0.1, 1.03), st, Ma, Ta, outline=False)
+        hands[side] = X(Ma, Ta, (0, -2.0, 0))
+        if watch and side == -1:
+            band = (215, 215, 225) if watch != "gold" else (235, 190, 70)
+            R.box((0, -1.38, 0), (1.08, 0.32, 1.08), band, Ma, Ta)
+            R.box((0, -1.38, -0.58), (0.62, 0.5, 0.1), band, Ma, Ta, bias=-0.02)
+            R.box((0, -1.38, -0.64), (0.44, 0.36, 0.04), (20, 22, 30), Ma, Ta, bias=-0.04, outline=False)
+        if hold == "phone" and side == 1:
+            R.box((0, -2.15, -0.35), (0.55, 0.95, 0.14), (20, 20, 25), Ma @ rx(-1.2), Ta, bias=-0.1)
     # head
     Mh = M0 @ ry(look * 0.45); Th = X(M0, T0, (0, 4.66, 0))
     R.box((0, 0, 0), (1.25, 1.25, 1.25), skin, Mh, Th)
@@ -228,6 +246,14 @@ def avatar(R, pos, yaw=0.0, s=1.0, skin=(255, 214, 170), shirt=(80, 120, 220), p
         R.box((0, 0.25, 0.6), (1.34, 0.8, 0.22), hc, Mh, Th)
         R.box((-0.64, 0.3, 0.2), (0.12, 0.6, 1.0), hc, Mh, Th)
         R.box((0.64, 0.3, 0.2), (0.12, 0.6, 1.0), hc, Mh, Th)
+    if style == "messy":
+        R.box((0, 0.62, 0.05), (1.5, 0.45, 1.5), hc, Mh, Th)
+        for (hx_, hy_, hz_, sz_) in ((-0.55, 0.85, -0.4, 0.5), (0.1, 0.95, -0.5, 0.55), (0.6, 0.8, -0.3, 0.5),
+                                     (-0.3, 0.95, 0.4, 0.55), (0.45, 0.9, 0.45, 0.5), (0.0, 1.05, 0.0, 0.5)):
+            R.box((hx_, hy_, hz_), (sz_, sz_ * 0.8, sz_), hc, Mh @ ry(0.4 * hx_), Th)
+        for k, fx in enumerate((-0.45, -0.1, 0.25, 0.55)):
+            R.box((fx, 0.35 - (k % 2) * 0.08, -0.66), (0.36, 0.42, 0.18), hc, Mh, Th)
+        R.box((0, 0.25, 0.62), (1.5, 1.0, 0.3), hc, Mh, Th)
     if style in ("short", "spiky", "curly", "ponytail", "bun"):
         R.box((0.1, 0.42, -0.62), (1.2, 0.3, 0.16), hc, Mh, Th)
         R.box((-0.45, 0.32, -0.62), (0.3, 0.3, 0.16), hc, Mh, Th)
@@ -250,6 +276,9 @@ def avatar(R, pos, yaw=0.0, s=1.0, skin=(255, 214, 170), shirt=(80, 120, 220), p
         R.box((-0.2, 0.48, -0.64), (0.95, 0.24, 0.14), hc, Mh, Th)
     if beard:
         R.box((0, -0.5, -0.1), (1.3, 0.35, 1.1), beard, Mh, Th)
+    if helmet:
+        R.box((0, 0.55, 0), (1.45, 0.6, 1.45), (35, 38, 45), Mh, Th)
+        R.box((0, 0.1, -0.68), (1.3, 0.38, 0.1), (20, 22, 28), Mh, Th, bias=-0.03)
     if hat == "top":
         R.box((0, 0.68, 0), (1.8, 0.1, 1.8), (25, 25, 30), Mh, Th)
         R.box((0, 0.85, 0), (1.12, 0.24, 1.12), (200, 30, 40), Mh, Th)
@@ -264,14 +293,16 @@ def avatar(R, pos, yaw=0.0, s=1.0, skin=(255, 214, 170), shirt=(80, 120, 220), p
         F = lambda x, y: X(Mh, Th, (x, y, -0.632))
         depth = float(np.linalg.norm(fc - R.cam.e)) - 0.05
         R.fn(depth, lambda pp: face(pp, R.cam, F, expr, brow, tear, blush, heart_eyes, eye_glow, glasses,
-                                    mustache, mouth_t, s))
+                                    mustache, mouth_t, s, shades, pacifier, helmet))
     top = R.cam.proj(X(M0, T0, (0, 5.6, 0)))
     head = R.cam.proj(Th)
     rh = R.cam.proj(X(M0 @ rz(ar[1]) @ rx(ar[0]), X(M0, T0, (1.5, 3.9, 0)), (0, -2.0, 0)))
-    return dict(top=top, head=head, hand_r=rh, depth=float(np.linalg.norm(Th - R.cam.e)))
+    return dict(top=top, head=head, hand_r=rh, depth=float(np.linalg.norm(Th - R.cam.e)),
+                hand_l_w=hands.get(-1), hand_r_w=hands.get(1), wrist_w=X(M0 @ rz(al[1]) @ rx(al[0]), X(M0, T0, (-1.5, 3.9, 0)), (0, -1.38, -0.6)))
 
 
-def face(pp, cam, F, expr, brow, tear, blush, heart_eyes, eye_glow, glasses, mustache, mouth_t, s):
+def face(pp, cam, F, expr, brow, tear, blush, heart_eyes, eye_glow, glasses, mustache, mouth_t, s,
+         shades=False, pacifier=False, helmet=False):
     for q in ((-0.6, -0.6), (0.6, -0.6), (0, 0.6), (0, 0)):
         if cam.proj(F(*q)) is None:
             return
@@ -291,7 +322,16 @@ def face(pp, cam, F, expr, brow, tear, blush, heart_eyes, eye_glow, glasses, mus
     ey = 0.08
     if blush:
         blob(-0.38, -0.12, 0.12, 0.06, (255, 120, 140, 160)); blob(0.38, -0.12, 0.12, 0.06, (255, 120, 140, 160))
-    if heart_eyes:
+    if helmet:
+        heart_eyes = eye_glow = False
+        expr_eyes = False
+    if shades:
+        pp.poly([P2(-0.52, ey + 0.17), P2(0.52, ey + 0.17), P2(0.48, ey - 0.12), P2(0.1, ey - 0.12), P2(0.0, ey - 0.02),
+                 P2(-0.1, ey - 0.12), P2(-0.48, ey - 0.12)], (15, 15, 20))
+        pp.poly([P2(-0.42, ey + 0.12), P2(-0.3, ey + 0.12), P2(-0.4, ey - 0.02)], (90, 90, 110))
+    elif helmet:
+        pass
+    elif heart_eyes:
         for dx in (-0.25, 0.25):
             blob(dx - 0.05, ey + 0.03, 0.07, 0.06, (240, 40, 80)); blob(dx + 0.05, ey + 0.03, 0.07, 0.06, (240, 40, 80))
             pp.poly([P2(dx - 0.12, ey + 0.02), P2(dx + 0.12, ey + 0.02), P2(dx, ey - 0.13)], (240, 40, 80))
@@ -341,6 +381,8 @@ def face(pp, cam, F, expr, brow, tear, blush, heart_eyes, eye_glow, glasses, mus
         blob(0, my, 0.12, o, (110, 20, 35))
     elif expr == "wobble":
         pl([(-0.18 + k * 0.05, my + math.sin(k * 1.6 + mouth_t * 20) * 0.03) for k in range(8)], INK, 0.05)
+    if pacifier:
+        blob(0, my, 0.22, 0.16, (110, 170, 240)); blob(0, my, 0.08, 0.08, (240, 240, 255))
     if tear > 0:
         for dx in (-0.25, 0.25):
             L = 0.55 * tear
