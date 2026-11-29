@@ -427,13 +427,14 @@ def d3(p, t, sc):
     S, E = sc["starts"], sc["ends"]
     if t < S[1] - 0.1:
         dusk(p, 0.2)
-        cam = Cam((1.0, 4.8, -6.5), (0, 4.4, 2.0), fov=54)
+        cam = Cam((0.3, 4.9, -5.5), (0.2, 4.4, 2.5), fov=54)
         R = R3(cam)
         suburb(R, t)
-        wt.car(R, -4.5, 4.0, yaw=1.2, police=True, t=t)
-        turn = ease((t - S[0] - 1.0) / 0.5)
-        avatar(R, (1.6, 0, 2.0), lerp(-0.4, math.pi * 0.9, turn), expr="flat", **COP)
-        avatar(R, (-1.4, 0, 0.6), 0.5, expr="o", brow="sad", arms=((0, 0), (1.0, -0.3)), **HERO)
+        wt.car(R, -4.5, 6.0, yaw=1.2, police=True, t=t)
+        for i, x in enumerate((-1.9, 0.2, 2.3)):
+            turn = ease((t - S[0] - 0.9 - i * 0.15) / 0.5)
+            avatar(R, (x, 0, 2.4 + (i % 2) * 0.5), lerp(0.0, math.pi * 0.9, turn), expr="flat",
+                   **dict(wt.SWAT, red_eyes=True))
         R.flush(p)
         return {}
     if t < S[2] - 0.1:
@@ -539,6 +540,30 @@ def d5(p, t, sc):
         R.box((0, 1.85, -0.5), (1.2, 0.08, 1.0), (230, 230, 235))
         R.flush(p)
         return {}
+    if S[2] + (E[2] - S[2]) * 0.45 < t < S[3] - 0.1:
+        lt = t - S[2]
+        sky(p, (10, 8, 22), (40, 20, 60))
+        ENV["fog"] = ((40, 20, 60), 20, 80); ENV["amb"] = 0.35
+        cam = Cam((lerp(-3, 3, lt / 4), 6.5, -16), (0, 4.0, 8), fov=56)
+        R = R3(cam)
+        ground(R, (30, 28, 38))
+        R.box((0, 3.5, 14), (16, 7, 4), (35, 30, 45))
+        for k in range(-3, 4):
+            on = math.sin(t * 6 + k * 1.7) > 0
+            c = [(255, 60, 200), (80, 120, 255), (170, 70, 255)][k % 3]
+            R.box((k * 2.2, 3.8, 11.9), (0.4, 6.5, 0.2), c if on else tuple(v // 3 for v in c), outline=False)
+        R.box((0, 7.4, 11.9), (15, 0.5, 0.2), (255, 80, 210), outline=False)
+        for i in range(30):
+            rr = random.Random(i)
+            x = -10 + rr.random() * 20; z = 1 + rr.random() * 9
+            avatar(R, (x, abs(math.sin(t * 7 + i)) * 0.35, z), math.pi, shadow=False,
+                   **dict(s3d.folk(i), shirt=(25, 25, 32), pants=(22, 22, 28)))
+        R.flush(p)
+        for k in range(6):
+            a = t * 0.8 + k
+            p.poly([(540 + k * 60 - 180, 760), (540 + math.sin(a) * 700, 1900), (540 + math.sin(a) * 700 + 160, 1900)],
+                   [(255, 60, 200, 40), (80, 120, 255, 40), (170, 70, 255, 40)][k % 3])
+        return dict(dark=0.05)
     if t < S[3] - 0.1:
         lt = t - S[2]
         sky(p, (15, 12, 25), (15, 12, 25))

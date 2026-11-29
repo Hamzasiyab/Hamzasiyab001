@@ -283,6 +283,28 @@ INK = (25, 22, 30)
 GOLD3 = (230, 190, 70)
 
 
+_CYL = None
+
+
+def head_cyl(R, M, T, col, r=0.64, h=1.22, n=20):
+    """Roblox-style rounded head: a vertical cylinder with bevelled top/bottom."""
+    angs = [2 * math.pi * k / n for k in range(n)]
+    def ring(y, rr):
+        return [np.array([math.sin(a) * rr, y, -math.cos(a) * rr]) for a in angs]
+    hb = h / 2
+    rings = [ring(-hb, r * 0.84), ring(-hb + 0.1, r), ring(hb - 0.1, r), ring(hb, r * 0.84)]
+    for ri in range(3):
+        A, B = rings[ri], rings[ri + 1]
+        for k in range(n):
+            q = [A[k], A[(k + 1) % n], B[(k + 1) % n], B[k]]
+            mid = (angs[k] + angs[(k + 1) % n] + (2 * math.pi if k == n - 1 else 0)) / 2
+            ny = -0.6 if ri == 0 else 0.6 if ri == 2 else 0.0
+            nl = np.array([math.sin(mid), ny, -math.cos(mid)]); nl /= np.linalg.norm(nl)
+            R.quad([M @ v + T for v in q], col, n=M @ nl / np.linalg.norm(M @ nl), outline=False)
+    R.quad([M @ v + T for v in rings[3]], col, n=M @ np.array([0, 1.0, 0]) / np.linalg.norm(M @ np.array([0, 1.0, 0])),
+           outline=False)
+
+
 def X(M, T, local):
     return M @ np.asarray(local, float) + T
 
@@ -356,7 +378,7 @@ def avatar(R, pos, yaw=0.0, s=1.0, skin=(255, 214, 170), shirt=(80, 120, 220), p
             R.box((0, -2.15, -0.35), (0.55, 0.95, 0.14), (20, 20, 25), Ma @ rx(-1.2), Ta, bias=-0.1)
     # head
     Mh = M0 @ ry(look * 0.45); Th = X(M0, T0, (0, 4.66, 0))
-    R.box((0, 0, 0), (1.25, 1.25, 1.25), skin, Mh, Th)
+    head_cyl(R, Mh, Th, skin)
     hc = hair
     if style != "bald":
         R.box((0, 0.6, 0.05), (1.34, 0.32, 1.36), hc, Mh, Th)
@@ -368,8 +390,12 @@ def avatar(R, pos, yaw=0.0, s=1.0, skin=(255, 214, 170), shirt=(80, 120, 220), p
         for (hx_, hy_, hz_, sz_) in ((-0.55, 0.85, -0.4, 0.5), (0.1, 0.95, -0.5, 0.55), (0.6, 0.8, -0.3, 0.5),
                                      (-0.3, 0.95, 0.4, 0.55), (0.45, 0.9, 0.45, 0.5), (0.0, 1.05, 0.0, 0.5)):
             R.box((hx_, hy_, hz_), (sz_, sz_ * 0.8, sz_), hc, Mh @ ry(0.4 * hx_), Th)
-        for k, fx in enumerate((-0.45, -0.1, 0.25, 0.55)):
-            R.box((fx, 0.35 - (k % 2) * 0.08, -0.66), (0.36, 0.42, 0.18), hc, Mh, Th)
+        for k, fx in enumerate((-0.5, -0.17, 0.15, 0.48)):
+            R.box((fx, 0.32 - (k % 2) * 0.1, -0.68), (0.34, 0.5, 0.16), hc, Mh @ rz(0.15 * (k - 1.5)), Th)
+        for (hx_, hy_, hz_, sz_) in ((-0.72, 0.45, 0.0, 0.42), (0.72, 0.45, 0.05, 0.42), (-0.7, 0.2, 0.35, 0.36),
+                                     (0.7, 0.2, 0.35, 0.36), (-0.35, 1.1, -0.25, 0.4), (0.35, 1.08, 0.2, 0.42),
+                                     (0.0, 0.8, -0.72, 0.36), (-0.6, 0.85, 0.5, 0.4), (0.6, 0.8, -0.55, 0.38)):
+            R.box((hx_, hy_, hz_), (sz_, sz_ * 0.85, sz_), hc, Mh @ ry(0.5 * hx_ + hz_) @ rz(0.3 * hz_), Th)
         R.box((0, 0.25, 0.62), (1.5, 1.0, 0.3), hc, Mh, Th)
     if style in ("short", "spiky", "curly", "ponytail", "bun"):
         R.box((0.1, 0.42, -0.62), (1.2, 0.3, 0.16), hc, Mh, Th)
@@ -395,7 +421,7 @@ def avatar(R, pos, yaw=0.0, s=1.0, skin=(255, 214, 170), shirt=(80, 120, 220), p
         R.box((0, -0.5, -0.1), (1.3, 0.35, 1.1), beard, Mh, Th)
     if helmet:
         R.box((0, 0.55, 0), (1.45, 0.6, 1.45), (35, 38, 45), Mh, Th)
-        R.box((0, 0.1, -0.68), (1.3, 0.38, 0.1), (20, 22, 28), Mh, Th, bias=-0.03)
+        R.box((0, 0.4, -0.7), (1.3, 0.2, 0.1), (20, 22, 28), Mh, Th, bias=-0.03)
     if hat == "nurse":
         R.box((0, 0.75, -0.05), (1.3, 0.45, 1.0), (250, 250, 250), Mh, Th)
         R.box((0, 0.78, -0.56), (0.12, 0.3, 0.02), (220, 30, 40), Mh, Th, bias=-0.05, outline=False)
