@@ -108,10 +108,10 @@ HL = [("real", "brolex"), ("brolex",), ("executed",), ("mandatory",), ("18",), (
 if LANG == "es":
     PIPER = os.path.join(sa.BUILD, "piper")
     sa.KVOICES.update({
-        "narr": (f"{PIPER}/vits-piper-es_MX-ald-medium/es_MX-ald-medium.onnx", 0.8),
+        "narr": (f"{PIPER}/vits-piper-es_ES-davefx-medium/es_ES-davefx-medium.onnx", 0.82, 0.75, 1.0, 1.13),
         "friend": ([("em_santa", 0.7), ("am_puck", 0.3)], 1.15, "es"),
-        "officer": (f"{PIPER}/vits-piper-es_ES-davefx-medium/es_ES-davefx-medium.onnx", 0.95),
-        "pres": (f"{PIPER}/vits-piper-es_ES-sharvard-medium/es_ES-sharvard-medium.onnx", 1.0),
+        "officer": (f"{PIPER}/vits-piper-es_ES-sharvard-medium/es_ES-sharvard-medium.onnx", 0.92, 0.7, 0.9),
+        "pres": ([("em_alex", 0.7), ("bm_george", 0.3)], 0.95, "es"),
     })
     LE = "Layl punto drop"
     sa.SCENES = [

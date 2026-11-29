@@ -103,15 +103,30 @@ def tts(name, voice, text):
 _piper = {}
 
 
-def _tts_piper(model, length_scale, text):
+def _pitch(a, ratio):
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        i, o = os.path.join(td, "i.wav"), os.path.join(td, "o.wav")
+        with wave.open(i, "w") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+            w.writeframes((np.clip(a, -1, 1) * 32767).astype(np.int16).tobytes())
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", i, "-af",
+                        f"rubberband=pitch={ratio}:formant=preserved", o], check=True)
+        with wave.open(o) as w:
+            return np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768
+
+
+def _tts_piper(model, length_scale, text, noise=0.667, noise_w=0.8, pitch=1.0):
     from piper import PiperVoice, SynthesisConfig
     if model not in _piper:
         _piper[model] = PiperVoice.load(model)
     v = _piper[model]
-    a = np.concatenate([c.audio_float_array for c in v.synthesize(text, syn_config=SynthesisConfig(length_scale=length_scale))])
+    a = np.concatenate([c.audio_float_array for c in v.synthesize(text, syn_config=SynthesisConfig(length_scale=length_scale, noise_scale=noise, noise_w_scale=noise_w))])
     sr = v.config.sample_rate
     n = int(len(a) * SR / sr)
     a = np.interp(np.linspace(0, len(a) - 1, n), np.arange(len(a)), a).astype(np.float32)
+    if pitch != 1.0:
+        a = _pitch(a, pitch)
     idx = np.where(np.abs(a) > 0.02)[0]
     a = a[max(0, idx[0] - 300): idx[-1] + 1500]
     return a / (np.abs(a).max() + 1e-6) * 0.92
@@ -119,7 +134,7 @@ def _tts_piper(model, length_scale, text):
 
 def _tts(voice, text):
     if isinstance(KVOICES[voice][0], str):
-        return _tts_piper(KVOICES[voice][0], KVOICES[voice][1], text)
+        return _tts_piper(KVOICES[voice][0], KVOICES[voice][1], text, *KVOICES[voice][2:])
     k = kokoro()
     mix, speed = KVOICES[voice][:2]
     lang = KVOICES[voice][2] if len(KVOICES[voice]) > 2 else "en-us"
