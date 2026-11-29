@@ -169,6 +169,7 @@ class R3:
 
 # ───────────────────────────── characters ─────────────────────────────
 INK = (25, 22, 30)
+GOLD3 = (230, 190, 70)
 
 
 def X(M, T, local):
@@ -179,7 +180,8 @@ def avatar(R, pos, yaw=0.0, s=1.0, skin=(255, 214, 170), shirt=(80, 120, 220), p
            hair=(60, 40, 30), style="short", expr="smile", look=0.0, walk=None, arms=None, sit=False, bob=0.0,
            tear=0.0, blush=False, heart_eyes=False, eye_glow=False, brow=None, hat=None, sash=None,
            mustache=None, beard=None, glasses=False, mouth_t=0.0, glow=None, flip=1, legs_pose=None, shadow=True,
-           shades=False, watch=None, tie=None, helmet=False, pacifier=False, vest=False, hold=None, shoes=(235, 235, 240)):
+           shades=False, watch=None, tie=None, helmet=False, pacifier=False, vest=False, hold=None, shoes=(235, 235, 240),
+           red_eyes=False, priest=False, stubble=False, eye_bags=False):
     """Blocky avatar standing at pos (feet). Front faces -z at yaw 0. Returns anchor screen points."""
     px, py, pz = pos
     M0 = ry(yaw) * s
@@ -214,6 +216,10 @@ def avatar(R, pos, yaw=0.0, s=1.0, skin=(255, 214, 170), shirt=(80, 120, 220), p
                n=M0 @ np.array([0, 0, -1.0]) / s, bias=-0.03, outline=False)
         R.quad([X(M0, T0, q) for q in [(-0.12, 3.85, -0.53), (0.12, 3.85, -0.53), (0.16, 2.5, -0.53), (0, 2.3, -0.53), (-0.16, 2.5, -0.53)]],
                tie, n=M0 @ np.array([0, 0, -1.0]) / s, bias=-0.05, outline=False)
+    if priest:
+        R.box((0, 3.92, -0.5), (0.5, 0.18, 0.05), (245, 245, 245), M0, T0, bias=-0.05, outline=False)
+        R.box((0, 3.2, -0.53), (0.12, 0.8, 0.04), GOLD3, M0, T0, bias=-0.06, outline=False)
+        R.box((0, 3.35, -0.53), (0.45, 0.12, 0.04), GOLD3, M0, T0, bias=-0.07, outline=False)
     if vest:
         R.box((0, 3.1, 0), (2.12, 1.7, 1.14), (45, 48, 55), M0, T0)
         R.box((0, 3.3, -0.58), (1.3, 0.32, 0.04), (230, 230, 235), M0, T0, bias=-0.05, outline=False)
@@ -279,6 +285,16 @@ def avatar(R, pos, yaw=0.0, s=1.0, skin=(255, 214, 170), shirt=(80, 120, 220), p
     if helmet:
         R.box((0, 0.55, 0), (1.45, 0.6, 1.45), (35, 38, 45), Mh, Th)
         R.box((0, 0.1, -0.68), (1.3, 0.38, 0.1), (20, 22, 28), Mh, Th, bias=-0.03)
+    if hat == "nurse":
+        R.box((0, 0.75, -0.05), (1.3, 0.45, 1.0), (250, 250, 250), Mh, Th)
+        R.box((0, 0.78, -0.56), (0.12, 0.3, 0.02), (220, 30, 40), Mh, Th, bias=-0.05, outline=False)
+        R.box((0, 0.78, -0.56), (0.3, 0.12, 0.02), (220, 30, 40), Mh, Th, bias=-0.06, outline=False)
+    elif hat == "police":
+        R.box((0, 0.66, 0), (1.45, 0.4, 1.45), (25, 30, 55), Mh, Th)
+        R.box((0, 0.5, -0.8), (1.3, 0.08, 0.45), (15, 15, 20), Mh, Th)
+        R.box((0, 0.7, -0.74), (0.25, 0.25, 0.04), (230, 190, 60), Mh, Th, bias=-0.05, outline=False)
+    if stubble:
+        R.box((0, -0.45, -0.6), (1.1, 0.35, 0.06), (70, 60, 55), Mh, Th, bias=-0.02, outline=False)
     if hat == "top":
         R.box((0, 0.68, 0), (1.8, 0.1, 1.8), (25, 25, 30), Mh, Th)
         R.box((0, 0.85, 0), (1.12, 0.24, 1.12), (200, 30, 40), Mh, Th)
@@ -293,7 +309,7 @@ def avatar(R, pos, yaw=0.0, s=1.0, skin=(255, 214, 170), shirt=(80, 120, 220), p
         F = lambda x, y: X(Mh, Th, (x, y, -0.632))
         depth = float(np.linalg.norm(fc - R.cam.e)) - 0.05
         R.fn(depth, lambda pp: face(pp, R.cam, F, expr, brow, tear, blush, heart_eyes, eye_glow, glasses,
-                                    mustache, mouth_t, s, shades, pacifier, helmet))
+                                    mustache, mouth_t, s, shades, pacifier, helmet, red_eyes, eye_bags))
     top = R.cam.proj(X(M0, T0, (0, 5.6, 0)))
     head = R.cam.proj(Th)
     rh = R.cam.proj(X(M0 @ rz(ar[1]) @ rx(ar[0]), X(M0, T0, (1.5, 3.9, 0)), (0, -2.0, 0)))
@@ -302,7 +318,7 @@ def avatar(R, pos, yaw=0.0, s=1.0, skin=(255, 214, 170), shirt=(80, 120, 220), p
 
 
 def face(pp, cam, F, expr, brow, tear, blush, heart_eyes, eye_glow, glasses, mustache, mouth_t, s,
-         shades=False, pacifier=False, helmet=False):
+         shades=False, pacifier=False, helmet=False, red_eyes=False, eye_bags=False):
     for q in ((-0.6, -0.6), (0.6, -0.6), (0, 0.6), (0, 0)):
         if cam.proj(F(*q)) is None:
             return
@@ -329,8 +345,18 @@ def face(pp, cam, F, expr, brow, tear, blush, heart_eyes, eye_glow, glasses, mus
         pp.poly([P2(-0.52, ey + 0.17), P2(0.52, ey + 0.17), P2(0.48, ey - 0.12), P2(0.1, ey - 0.12), P2(0.0, ey - 0.02),
                  P2(-0.1, ey - 0.12), P2(-0.48, ey - 0.12)], (15, 15, 20))
         pp.poly([P2(-0.42, ey + 0.12), P2(-0.3, ey + 0.12), P2(-0.4, ey - 0.02)], (90, 90, 110))
+    elif helmet and red_eyes:
+        for dx in (-0.25, 0.25):
+            blob(dx, ey, 0.09, 0.06, (255, 40, 40))
     elif helmet:
         pass
+    elif red_eyes:
+        for dx in (-0.25, 0.25):
+            if eye_bags:
+                blob(dx, ey - 0.13, 0.15, 0.06, (90, 70, 90, 150))
+            blob(dx, ey, 0.13, 0.1, (255, 230, 230))
+            blob(dx, ey, 0.085, 0.085, (220, 20, 30))
+            blob(dx, ey, 0.035, 0.035, (20, 10, 10))
     elif heart_eyes:
         for dx in (-0.25, 0.25):
             blob(dx - 0.05, ey + 0.03, 0.07, 0.06, (240, 40, 80)); blob(dx + 0.05, ey + 0.03, 0.07, 0.06, (240, 40, 80))
@@ -383,6 +409,9 @@ def face(pp, cam, F, expr, brow, tear, blush, heart_eyes, eye_glow, glasses, mus
         pl([(-0.18 + k * 0.05, my + math.sin(k * 1.6 + mouth_t * 20) * 0.03) for k in range(8)], INK, 0.05)
     if pacifier:
         blob(0, my, 0.22, 0.16, (110, 170, 240)); blob(0, my, 0.08, 0.08, (240, 240, 255))
+    if eye_bags and not red_eyes:
+        for dx in (-0.25, 0.25):
+            blob(dx, ey - 0.15, 0.13, 0.05, (110, 90, 110, 140))
     if tear > 0:
         for dx in (-0.25, 0.25):
             L = 0.55 * tear
