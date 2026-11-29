@@ -90,6 +90,17 @@ def kokoro():
 
 
 def tts(name, voice, text):
+    import hashlib
+    key = hashlib.md5(repr((KVOICES[voice], text)).encode()).hexdigest()[:12]
+    cache = os.path.join(BUILD, f"tts_{key}.npy")
+    if os.path.exists(cache):
+        return np.load(cache)
+    a = _tts(voice, text)
+    np.save(cache, a)
+    return a
+
+
+def _tts(voice, text):
     k = kokoro()
     mix, speed = KVOICES[voice]
     style = sum(k.get_voice_style(v) * w for v, w in mix)
