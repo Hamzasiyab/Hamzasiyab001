@@ -16,7 +16,7 @@ const GIRL_POS = [-4.6, 0, -11.9];
 export default {
   title: 'She just watches',
   duration: 4,
-  fps: 60,
+  fps: 30,
 
   captions: [
     [0.08, 'my'], [0.36, 'sister'], [0.7, 'never'], [1.02, 'knocks...'],
