@@ -1,7 +1,8 @@
 """
 Fine-tune one narrator voice: render labelled variants with explicit settings.
 Usage: voice_variants.py <out_dir> <voice> LABEL:pitch_hz:formant:speed [...]
-  pitch_hz  final median pitch     formant  resample factor (tone + speed)     speed  TTS speed
+  pitch_hz  final median pitch     formant  resample factor (tone + speed)
+  speed     TTS speed, or wNNN to hit NNN words per minute after all processing
 """
 import os
 import subprocess
@@ -24,9 +25,22 @@ TEXT = ("When my parents moved us here, I thought it was just a normal town. "
 k = Kokoro(os.path.join(ROOT, ".tts/kokoro-v1.0.onnx"), os.path.join(ROOT, ".tts/voices-v1.0.bin"))
 base_cache = {}
 
+WORDS = len(TEXT.split())
+
+
+def speech_seconds(a, sr):
+    nz = np.where(np.abs(a) > 0.01)[0]
+    return (nz[-1] - nz[0]) / sr if len(nz) else len(a) / sr
+
+
 for spec in specs:
     label, hz, formant, speed = spec.split(":")
-    hz, formant, speed = float(hz), float(formant), float(speed)
+    hz, formant = float(hz), float(formant)
+    if speed.startswith("w"):   # solve TTS speed for a target words-per-minute
+        a, sr = k.create(TEXT.lower(), voice=voice, speed=1.0, lang="en-us")
+        wpm1 = WORDS / (speech_seconds(np.asarray(a), sr) / formant / 60)
+        speed = round(max(0.5, min(1.5, float(speed[1:]) / wpm1)), 3)
+    speed = float(speed)
     if speed not in base_cache:
         a, sr = k.create(TEXT.lower(), voice=voice, speed=speed, lang="en-us")
         sf.write(f"/tmp/_b{speed}.wav", np.asarray(a, dtype=np.float32), sr)
@@ -40,4 +54,6 @@ for spec in specs:
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-af", chain + ",loudnorm=I=-16:TP=-1.5", path], check=True)
     m, lo, hi, rate = analyze(path)
     c, F = timbre(path)
-    print(f"{label:4s} {hz:.0f}Hz formant x{formant} speed {speed}  =>  {m:.0f} Hz ({lo:.0f}-{hi:.0f}), {rate:.1f} syll/s, centroid {c:.0f}, F {F.astype(int)}")
+    fa, fsr = sf.read(path, dtype="float32")
+    wpm = WORDS / (speech_seconds(fa, fsr) / 60)
+    print(f"{label:4s} {wpm:.0f} wpm  {hz:.0f}Hz formant x{formant} speed {speed}  =>  {m:.0f} Hz ({lo:.0f}-{hi:.0f}), {rate:.1f} syll/s, centroid {c:.0f}, F {F.astype(int)}")
