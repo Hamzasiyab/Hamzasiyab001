@@ -18,6 +18,7 @@ export class Actor {
       o.castShadow = true; o.receiveShadow = true;
       if (o.material.name === 'Face') { o.material = o.material.clone(); this.faceMat = o.material; }
       if (o.name === 'Phone') { this.phone = o; o.visible = false; }
+      if (o.name === 'Knife') { this.knife = o; o.visible = false; }
     });
     this.object.visible = false;
   }
@@ -27,6 +28,7 @@ export class Actor {
     for (const n of JOINTS) this.j[n].rotation.set(0, 0, 0);
     this.j.Root.position.copy(this.rootRest);
     if (this.phone) this.phone.visible = false;
+    if (this.knife) this.knife.visible = false;
   }
 
   rot(joint, [x, y, z]) { this.j[joint].rotation.set(x * D2R, y * D2R, z * D2R, 'YXZ'); }
@@ -88,6 +90,15 @@ export const POSES = {
   sit(a, t, s = 0) {
     POSES.idle(a, t, s);
     a.rot('LegL', [-90, 0, 0]); a.rot('LegR', [-90, 0, 0]); a.lift(0.9);
+  },
+  stab(a, t, s = 0, k = 0) { // knife raised high; k = 0..1 brings it down
+    a.rot('ArmR', [-175 + 95 * k, 0, 12]); a.rot('ArmL', [-40, 0, 25]); a.rot('Torso', [6 + 14 * k, 0, 0]);
+    a.rot('LegL', [-18, 0, 0]); a.rot('LegR', [14, 0, 0]);
+    if (a.knife) a.knife.visible = true;
+  },
+  recoil(a, t, s = 0) { // falling back, arms up to protect
+    a.rot('Torso', [-22, 0, 0]); a.rot('ArmL', [-130, 0, 30]); a.rot('ArmR', [-120, 0, -40]); a.rot('Head', [-12, 0, 0]);
+    a.rot('LegL', [-40, 0, 0]); a.rot('LegR', [-10, 0, 0]); a.lift(-0.6);
   },
   argue(a, t, s = 0) { // gesturing at someone
     a.rot('ArmR', [-60 + 25 * sin(t * 5 + s), 0, 10]); a.rot('ArmL', [-20 + 15 * sin(t * 4 + s), 0, -12]);

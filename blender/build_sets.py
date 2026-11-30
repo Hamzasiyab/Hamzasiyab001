@@ -355,9 +355,10 @@ def build_gallery():
     plane("Maternidad", (6.2, 7.75), (0, 14.72, 6.6), (R(90), 0, 0), mat("Paint_maternidad", tex="maternidad.png", rough=0.55))
     plane("Plaque", (1.2, 0.5), (4.4, 14.95, 3.6), (R(90), 0, 0), mat("PlaqueWhite", "#f4f1ea", rough=0.6))
     # other works
-    works = [("painting_a", 6.0, 4.5, (-11, 14.9, 6.4), (R(90), 0, 0)), ("painting_c", 5.0, 5.0, (11, 14.9, 6.6), (R(90), 0, 0)),
-             ("painting_b", 4.0, 5.3, (-19.9, 6, 6.6), (R(90), 0, R(-90))), ("painting_d", 6.0, 4.5, (-19.9, -6, 6.4), (R(90), 0, R(-90))),
-             ("painting_a", 5.0, 3.75, (19.9, 6, 6.4), (R(90), 0, R(90))), ("painting_b", 4.0, 5.3, (19.9, -6, 6.6), (R(90), 0, R(90)))]
+    works = [("painting_e", 6.0, 4.5, (-11, 14.9, 6.4), (R(90), 0, 0)), ("painting_g", 4.2, 5.6, (11, 14.9, 6.6), (R(90), 0, 0)),
+             ("painting_f", 6.0, 4.5, (-19.9, 6, 6.4), (R(90), 0, R(90))), ("painting_e", 6.0, 4.5, (-19.9, -6, 6.4), (R(90), 0, R(90))),
+             ("painting_f", 5.0, 3.75, (19.9, 6, 6.4), (R(90), 0, R(-90))), ("painting_g", 4.0, 5.3, (19.9, -6, 6.6), (R(90), 0, R(-90)))]  # face into the room
+    plane("SalonText", (5.0, 3.75), (-19.94, 12.0, 7.4), (R(90), 0, R(90)), mat("SalonText", tex="salon_text.png", rough=0.9))
     for i, (tex, w, h, (x, y, z), rot) in enumerate(works):
         side = abs(x) > 19
         solid(f"Frame{i}", ((0.3 if side else w + 0.6), (w + 0.6 if side else 0.3), h + 0.6),
@@ -408,7 +409,22 @@ def build_tunnel():
     export_glb("public/models/sets/tunnel.glb")
 
 
-BUILDERS = {"town": build_town, "school": build_school, "hall": build_hall, "home": build_home,
+# ------------------------------------------------------------------ silhouette room (the shadow scene)
+def build_studio():
+    """Dark room with one tall bright window: characters in front of it read as pure silhouettes."""
+    reset()
+    dark = mat("DarkWall", "#2a2420", rough=0.95)
+    solid("Floor", (40, 30, 0.4), (0, 0, -0.2), mat("WoodFloor", tex="wood_floor.png", rough=0.4), bevel=0, world_uv=14)
+    solid("BackWallL", (16, 0.5, 16), (-12, 10, 8), dark, bevel=0)
+    solid("BackWallR", (16, 0.5, 16), (12, 10, 8), dark, bevel=0)
+    solid("BackWallTop", (8, 0.5, 2), (0, 10, 15), dark, bevel=0)
+    solid("BackWallLow", (8, 0.5, 1.2), (0, 10, 0.6), dark, bevel=0)
+    plane("Window", (8, 13), (0, 10.6, 7.6), (R(90), 0, 0), mat("WindowBright", "#ffffff", emit="#fff0d8", emit_strength=4.0))
+    bake([part((0.4, 0.6, 13), (0, 10.3, 7.6)), part((8, 0.6, 0.4), (0, 10.3, 9.5)), part((8, 0.6, 0.4), (0, 10.3, 5.0))], "Mullions", dark)
+    export_glb("public/models/sets/studio.glb")
+
+
+BUILDERS = {"studio": build_studio, "town": build_town, "school": build_school, "hall": build_hall, "home": build_home,
             "gallery": build_gallery, "tunnel": build_tunnel}
 if __name__ == "__main__":
     for n in (sys.argv[1:] or list(BUILDERS)):

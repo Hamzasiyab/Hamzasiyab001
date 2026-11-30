@@ -5,6 +5,8 @@
  */
 import * as THREE from 'three';
 import '@fontsource/poppins/800.css';
+import '@fontsource/cinzel/900.css';
+import '@fontsource/eb-garamond/500.css';
 import { Stage, W, H, LANDSCAPE } from '../short/engine.js';
 import { Actor, POSES, walk, lipsync } from './acting.js';
 
@@ -54,6 +56,10 @@ const LIGHTS = {
   home: (set) => {
     set.root.add(new THREE.HemisphereLight('#fff4e6', '#7a6250', 1.15)); addSun(set, '#fff3e0', 1.8, [-20, 25, 8]);
     const tv = new THREE.PointLight('#8fc6ff', 18, 0, 2); tv.position.set(12.5, 5.4, 1); set.root.add(tv);
+  },
+  studio: (set) => {   // silhouettes: almost no fill, strong light from the window behind the actors
+    set.root.add(new THREE.HemisphereLight('#ffe6c8', '#140e0a', 0.06));
+    addSun(set, '#ffe2bc', 3.0, [0, 9, -30]);
   },
   gallery: (set) => {
     set.root.add(new THREE.HemisphereLight('#fff3e0', '#6a5040', 0.9)); addSun(set, '#ffeccc', 1.6, [10, 30, 20]);
@@ -125,6 +131,7 @@ function actorState(c, t) {
 // ------------------------------------------------------------------ overlays
 const cap = document.getElementById('caption');
 const ov = Object.fromEntries(['rec', 'notifications', 'glow', 'sparkle', 'endcard'].map((n) => [n, document.getElementById(n)]));
+if (T.endCard.style) ov.endcard.classList.add(T.endCard.style);
 ov.endcard.innerHTML = `<div>${T.endCard.text.split('\n').map((l, i) => `<span class="l${i}">${l}</span>`).join('')}</div>`;
 let lastWord = '';
 function captions(t) {
@@ -167,7 +174,8 @@ function evaluate(tReal) {
   for (const [a, b] of scratchWindows) if (tReal >= a && tReal < b) { t = a; freeze = (tReal - a) / (b - a); }
   const shot = shots.find((s) => tReal >= s.start && tReal < s.end) || shots.at(-1);
   for (const [name, set] of Object.entries(sets)) set.root.visible = name === shot.set;
-  S.background = new THREE.Color(shot.set === 'town' ? '#a9d2f5' : shot.set === 'tunnel' ? '#000' : '#111');
+  S.environmentIntensity = shot.set === 'studio' ? 0.02 : 0.45;   // silhouettes need (almost) no fill light
+  S.background = new THREE.Color(shot.set === 'town' ? '#a9d2f5' : ['tunnel', 'studio'].includes(shot.set) ? '#000' : '#111');
 
   // actors
   for (const a of Object.values(actors)) a.object.visible = false;

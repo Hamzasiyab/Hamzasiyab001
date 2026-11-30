@@ -90,7 +90,41 @@ function oil(ctx, w, h, seed) { // canvas-like texture over a painting
   }
   ctx.putImageData(img, 0, 0);
 }
+function strokes(ctx, w, h, seed, count, size, sample) {
+  // dab short brush strokes whose colour is sampled from the underpainting (impressionist look)
+  const r = rng(seed), src = ctx.getImageData(0, 0, w, h).data;
+  for (let i = 0; i < count; i++) {
+    const x = r() * w, y = r() * h, k = ((y | 0) * w + (x | 0)) * 4;
+    const j = () => (r() - 0.5) * 40;
+    ctx.fillStyle = `rgb(${src[k] + j()},${src[k + 1] + j()},${src[k + 2] + j()})`;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(r() * 0.8 - 0.4 + (sample || 0));
+    ctx.beginPath(); ctx.ellipse(0, 0, size * (0.6 + r()), size * 0.35, 0, 0, 7); ctx.fill(); ctx.restore();
+  }
+}
+function crowdPainting(seed, bg, palette, w = 1024, h = 768) { // colourful figures in a park / salon
+  const c = canvas(w, h), ctx = c.getContext('2d'), r = rng(seed);
+  const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, bg[0]); g.addColorStop(1, bg[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 14; i++) {
+    const x = r() * w, y = h * (0.45 + r() * 0.4), s = 40 + r() * 50;
+    ctx.fillStyle = palette[(r() * palette.length) | 0]; ctx.beginPath(); ctx.moveTo(x - s, y + s * 3); ctx.quadraticCurveTo(x, y - s * 0.5, x + s, y + s * 3); ctx.fill();
+    ctx.fillStyle = '#e8c09a'; ctx.beginPath(); ctx.arc(x, y - s * 0.3, s * 0.4, 0, 7); ctx.fill();
+    if (r() < 0.6) { ctx.fillStyle = palette[(r() * palette.length) | 0]; ctx.beginPath(); ctx.ellipse(x, y - s * 0.65, s * 0.7, s * 0.18, 0, 0, 7); ctx.fill(); }
+  }
+  strokes(ctx, w, h, seed + 1, 9000, 9); oil(ctx, w, h, seed + 2);
+  return c;
+}
 Object.assign(window.PAINTERS, {
+  painting_e: () => crowdPainting(81, ['#7fa7c9', '#d9c38f'], ['#f2f0e8', '#c63b3b', '#2f5fa8', '#e7b23a', '#2a2a2a']),
+  painting_f: () => crowdPainting(82, ['#d98b4a', '#6b8f4a'], ['#f4e3c8', '#3a5fa0', '#a0283a', '#1e1e24']),
+  painting_g: () => crowdPainting(83, ['#3f6e8f', '#e0b070'], ['#f6efe2', '#e35d4a', '#3a8a5a', '#f0c94a'], 768, 1024),
+  salon_text: () => { // painted lettering on the gallery wall
+    const c = canvas(1024, 768), ctx = c.getContext('2d');
+    ctx.fillStyle = '#ece8df'; ctx.fillRect(0, 0, 1024, 768);
+    noiseFill(ctx, 0, 0, 1024, 768, '#ece8df', { scale: 0.004, amount: 0.05, seed: 76, oct: 6 });
+    ctx.fillStyle = '#2c2620'; ctx.textAlign = 'center'; ctx.font = '600 120px "EB Garamond", serif';
+    ctx.fillText('SALÓN DE', 512, 250); ctx.fillText('PRIMAVERA', 512, 390); ctx.font = '600 150px "EB Garamond", serif'; ctx.fillText('1946', 512, 570);
+    return c;
+  },
   // "Maternidad": a mother with her child, and in the upper-left corner a small window
   // showing a lonely woman on a beach, looking at the sea (the detail only María notices)
   maternidad: () => {
@@ -109,6 +143,8 @@ Object.assign(window.PAINTERS, {
     ctx.fillStyle = sea; ctx.fillRect(86, 106, 268, 208);
     ctx.fillStyle = '#1d1d24'; ctx.fillRect(250, 222, 12, 46); ctx.beginPath(); ctx.arc(256, 214, 9, 0, 7); ctx.fill();               // lonely woman
     ctx.strokeStyle = '#3a2e24'; ctx.lineWidth = 10; ctx.strokeRect(80, 100, 280, 220);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 1024, 1280); ctx.rect(70, 90, 300, 240); ctx.clip('evenodd');
+    strokes(ctx, 1024, 1280, 70, 14000, 10); ctx.restore();   // brushwork everywhere except the little window
     oil(ctx, 1024, 1280, 71);
     return c;
   },

@@ -53,7 +53,8 @@
     }
   ],
   "endCard": {
-    "text": "EL TÚNEL\nErnesto Sabato\nFahad Siyab",
-    "duration": 3.5
+    "text": "EL TÚNEL\nErnesto Sabato\nFahad Siyab · 1MA",
+    "duration": 3.5,
+    "style": "book"
   }
 }

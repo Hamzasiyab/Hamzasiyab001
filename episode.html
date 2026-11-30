@@ -41,6 +41,13 @@
     #endcard { background: radial-gradient(circle at 50% 45%, #2a1650, #07060c 70%); display: grid; place-items: center; }
     #endcard div span { display: block; }
     #endcard .l0 { font-size: 1.7em; letter-spacing: 6px; } #endcard .l1 { font-size: .72em; margin-top: 18px; } #endcard .l2 { font-size: .5em; margin-top: 30px; opacity: .9; }
+    /* book-cover title card (El túnel): distressed serif title, rule, author, student */
+    #endcard.book { background: radial-gradient(circle at 50% 45%, #2b2724, #0b0a09 75%); }
+    #endcard.book div { font: 900 210px/1 Cinzel, serif; -webkit-text-stroke: 0; text-shadow: 0 6px 24px rgba(0,0,0,.8); letter-spacing: 10px; color: #fbf8f2;
+      -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 -1.4 1.75'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23n)'/%3E%3C/svg%3E"); }
+    #endcard.book .l0 { font-size: 1em; letter-spacing: 14px; }
+    #endcard.book .l1 { font: 500 110px/1.1 "EB Garamond", serif; letter-spacing: 2px; margin-top: 10px; padding-bottom: 34px; border-bottom: 3px solid rgba(236,231,223,.55); display: inline-block; }
+    #endcard.book .l2 { font: 500 64px/1.2 "EB Garamond", serif; margin-top: 34px; opacity: .9; }
     body.landscape #caption { top: 74%; font-size: 92px; }  #endcard .l1, #endcard .l2 { -webkit-text-stroke: 6px #000; }
     #endcard div { font: 800 118px/1.12 Poppins, sans-serif; color: #fff; text-align: center; padding: 0 70px;
       -webkit-text-stroke: 10px #000; paint-order: stroke fill; text-shadow: 0 8px 30px rgba(0,0,0,.6); }

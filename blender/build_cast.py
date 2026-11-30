@@ -16,7 +16,7 @@ import bpy  # must come first when Blender runs as a Python module
 
 sys.path.insert(0, os.path.dirname(__file__))
 from build_characters import (body, boy_hair, feather, girl_hair, hair_cap, head_mesh, scalp)
-from lib.kit import box, export_glb, finish, join, mat, reset, sphere, uv_world
+from lib.kit import box, cylinder, export_glb, finish, join, mat, reset, sphere, uv_world
 
 CAST = {
     # id: (outfit prefix, hair style, hair texture, arm width)
@@ -29,10 +29,13 @@ CAST = {
     "student1": ("student1", "ponytail", "hair_black.png", 0.92),
     "student2": ("student2", "curly", "hair_auburn.png", 1.0),
     "neighbour": ("neighbour", "crop", "hair_brown.png", 1.0),
-    "castel": ("castel", "sidepart", "hair_black.png", 1.0),
-    "maria": ("maria", "long", "hair_dark.png", 0.92),
-    "visitorA": ("visitorA", "crop", "hair_grey.png", 1.0),
-    "visitorB": ("visitorB", "bun", "hair_blonde.png", 0.92),
+    "castel": ("castel", "wavy", "hair_dark.png", 1.0),
+    "maria": ("maria", "long", "hair_auburn.png", 0.92),
+    "visitorA": ("visitorA", "fedora", "hair_dark.png", 1.0),
+    "visitorB": ("visitorB", "ladyhat_blue", "hair_dark.png", 0.92),
+    "visitorC": ("visitorC", "fedora", "hair_black.png", 1.0),
+    "visitorD": ("visitorD", "ladyhat_black", "hair_auburn.png", 0.92),
+    "visitorE": ("visitorE", "fedora", "hair_grey.png", 1.0),
     "extra1": ("extra1", "sidepart", "hair_blonde.png", 1.0),
     "extra2": ("extra2", "curly", "hair_black.png", 1.0),
     "extra3": ("extra3", "long", "hair_dark.png", 0.92),
@@ -133,7 +136,55 @@ def cap(head, tex):
     finish(c, mat("CapRed", tex="cap_red.png", rough=0.7), parent=head)
 
 
-STYLES = {"spiky": boy_hair, "long": girl_hair, "crop": crop, "sidepart": sidepart,
+def wavy(head, tex):
+    """Thick, slightly messy wavy hair with a fringe falling over the forehead (Castel)."""
+    parts = [hair_cap("cap", front_line=1.0, back_line=0.25, r=0.72)]
+    for i, az in enumerate((-50, -28, -6, 16, 38, 58)):            # fringe falls forward and down
+        p, d, n = scalp(az, 40, 0.18, sweep=(0.15 * (1 if az > 0 else -1), -1, -0.9), out=0.03)
+        parts.append(feather(f"fr{i}", p, d, n, 0.62, 0.3, flat=0.5))
+    for i, az in enumerate((-150, -115, -80, 80, 115, 150, 180, -35, 0, 35)):   # volume on the crown and sides
+        el = 70 if abs(az) < 40 else 25
+        p, d, n = scalp(az, el, 0.3, sweep=(0, 0.6, -0.8), out=0.04)
+        parts.append(feather(f"v{i}", p, d, n, 0.7, 0.34, flat=0.55))
+    done(parts, head, tex)
+
+
+def hat_parts(kind):
+    import bmesh
+    if kind == "fedora":
+        crown = cylinder("Crown", 0.62, 0.62, verts=24, r2=0.52); crown.location = (0, 0.02, 1.42)
+        brim = cylinder("Brim", 1.0, 0.07, verts=28); brim.location = (0, 0.02, 1.12)
+        band = cylinder("Band", 0.625, 0.14, verts=24); band.location = (0, 0.02, 1.2)
+        return [(crown, "#2a2522"), (brim, "#2a2522"), (band, "#111111")]
+    crown = sphere("Crown", 0.62, scale=(1, 1, 0.55)); crown.location = (0, 0.06, 1.3)
+    brim = cylinder("Brim", 1.15, 0.06, verts=28); brim.location = (0, 0.06, 1.12); brim.rotation_euler = (math.radians(-10), 0, 0)
+    return [(crown, None), (brim, None)]
+
+
+def hat(head, tex, kind, color):
+    crop(head, tex)
+    for o, col in hat_parts(kind):
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.select_all(action="DESELECT"); o.select_set(True)
+        bpy.ops.object.transform_apply(location=True, rotation=True)
+        finish(o, mat(f"Hat_{col or color}", col or color, rough=0.75), parent=head)
+
+
+def ladyhat(head, tex, color):
+    """Hair in a bun under a small round 1940s hat."""
+    bun(head, tex)
+    for o, _ in hat_parts("lady"):
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.select_all(action="DESELECT"); o.select_set(True)
+        bpy.ops.object.transform_apply(location=True, rotation=True)
+        finish(o, mat(f"Hat_{color}", color, rough=0.7), parent=head)
+
+
+STYLES = {"wavy": wavy,
+          "fedora": lambda h, t: hat(h, t, "fedora", "#2a2522"),
+          "ladyhat_blue": lambda h, t: ladyhat(h, t, "#2f4377"),
+          "ladyhat_black": lambda h, t: ladyhat(h, t, "#1c1c20"),
+          "spiky": boy_hair, "long": girl_hair, "crop": crop, "sidepart": sidepart,
           "bun": bun, "ponytail": ponytail, "curly": curly, "cap": cap}
 
 
@@ -145,6 +196,13 @@ def phone(arm_r):
     ph.hide_render = False
 
 
+def knife(arm_r):
+    """Hidden knife in the right hand (used only as a silhouette in El túnel)."""
+    blade = box("KnifeBlade", (0.08, 0.16, 0.9), bevel=0.02)
+    finish(blade, mat("Steel", "#c9ccd2", rough=0.25, metal=1.0), parent=arm_r, loc=(0, -0.1, -2.35))
+    blade.name = "Knife"
+
+
 def build(cid):
     reset()
     prefix, style, tex, arm_w = CAST[cid]
@@ -152,6 +210,7 @@ def build(cid):
     head_mesh(head, f"{cid}_face_neutral.png")
     STYLES[style](head, tex)
     phone(bpy.data.objects["ArmR"])
+    knife(bpy.data.objects["ArmR"])
     export_glb(f"public/models/cast/{cid}.glb")
 
 

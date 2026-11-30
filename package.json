@@ -26,6 +26,8 @@
   },
   "homepage": "https://github.com/Hamzasiyab/Hamzasiyab001#readme",
   "dependencies": {
+    "@fontsource/cinzel": "^5.3.0",
+    "@fontsource/eb-garamond": "^5.3.0",
     "@fontsource/graduate": "^5.3.0",
     "@fontsource/poppins": "^5.3.0",
     "three": "^0.187.0"

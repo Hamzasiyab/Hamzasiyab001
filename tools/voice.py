@@ -122,7 +122,8 @@ for si, scene in enumerate(ep["scenes"]):
 # scenes butt up against each other
 for a, b in zip(ep["scenes"], ep["scenes"][1:]):
     b["start"] = a["end"]
-end_card = {"start": round(t, 3), "end": round(t + ep["endCard"]["duration"], 3), "text": ep["endCard"]["text"]}
+end_card = {"start": round(t, 3), "end": round(t + ep["endCard"]["duration"], 3), "text": ep["endCard"]["text"],
+            "style": ep["endCard"].get("style", "")}
 total = end_card["end"]
 sf.write(os.path.join(out, "dialogue.wav"), track[: int(total * SR)], SR)
 json.dump({"title": ep["title"], "duration": round(total, 3), "fps": FPS,
