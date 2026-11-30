@@ -1,7 +1,7 @@
 """
 Fine-tune one narrator voice: render labelled variants with explicit settings.
 Usage: voice_variants.py <out_dir> <voice> LABEL:pitch_hz:formant:speed [...]
-  pitch_hz  final median pitch     formant  resample factor (tone + speed)
+  pitch_hz  final median pitch (0 = keep the voice's natural pitch)    formant  resample factor (tone + speed)
   formant   resample factor, or "auto" = reach the pitch by resampling alone (most natural: no pitch-shifter)
   speed     TTS speed, or wNNN to hit NNN words per minute after all processing
   optional 5th field "mic" = warm EQ + gentle compression + small room, so it sounds recorded
@@ -27,6 +27,7 @@ TEXT = ("When my parents moved us here, I thought it was just a normal town. "
         "Wait, you're gay too?! I'm moving tomorrow!")
 k = Kokoro(os.path.join(ROOT, ".tts/kokoro-v1.0.onnx"), os.path.join(ROOT, ".tts/voices-v1.0.bin"))
 base_cache = {}
+LANG = "en-gb" if isinstance(voice, str) and voice.startswith("b") else "en-us"
 if "+" in voice:          # blend two voice styles
     a_name, rest = voice.split("+")
     b_name, w = rest.split("@")
@@ -65,7 +66,7 @@ for spec in specs:
     label, hz, formant, speed, *flags = spec.split(":")
     hz = float(hz)
     if formant == "auto":       # pure resample: factor = target / natural pitch
-        a, sr = k.create(TEXT.lower(), voice=voice, speed=1.0, lang="en-us")
+        a, sr = k.create(TEXT.lower(), voice=voice, speed=1.0, lang=LANG)
         sf.write("/tmp/_auto.wav", np.asarray(a, dtype=np.float32), sr)
         formant = hz / analyze("/tmp/_auto.wav")[0]
     formant = float(formant)
@@ -74,11 +75,11 @@ for spec in specs:
         target_wpm, speed = float(speed[1:]), 0.95
     speed = float(speed)
     if speed not in base_cache:
-        a, sr = k.create(TEXT.lower(), voice=voice, speed=speed, lang="en-us")
+        a, sr = k.create(TEXT.lower(), voice=voice, speed=speed, lang=LANG)
         sf.write(f"/tmp/_b{speed}.wav", np.asarray(a, dtype=np.float32), sr)
         base_cache[speed] = (f"/tmp/_b{speed}.wav", analyze(f"/tmp/_b{speed}.wav")[0], sr)
     src, base_hz, sr = base_cache[speed]
-    extra = hz / (base_hz * formant)
+    extra = hz / (base_hz * formant) if hz > 0 else 1.0
     chain = f"asetrate={int(sr * formant)},aresample=24000"
     if abs(extra - 1) > 0.03:
         chain += f",rubberband=pitch={extra:.3f}:formant=preserved"
