@@ -106,3 +106,36 @@ gives quick still checks before a full render.
 
 ACES tone mapping, soft VSM shadows, ambient occlusion (GTAO), depth of field (Bokeh), light bloom,
 then a grade pass (tint, contrast, vignette, film grain), with a handheld camera wobble.
+
+---
+
+# Episodes (90 s storytime videos)
+
+`IN THIS TOWN 🌈` is the first episode. The pipeline, end to end:
+
+| Step | Command | Output |
+|---|---|---|
+| Script | edit `episodes/<ep>/script.json` | lines, cast voices, silent action beats (`hold`), record scratches |
+| Voices | `.venv-tts/bin/python -I tools/voice.py episodes/<ep>` | `public/episodes/<ep>/timeline.json`, `dialogue.wav` |
+| Textures | `node scripts/make-textures.mjs` | clothing, faces (+ talking mouths), set textures |
+| Cast | `.venv-blender/bin/python blender/build_cast.py` | `public/models/cast/*.glb` (see `lineup.html`) |
+| Sets | `.venv-blender/bin/python blender/build_sets.py` | town, school, hall, home |
+| Direction | edit `src/episodes/<ep>/direction.js` | shots, cameras, acting, overlays, sound cues |
+| Sound | `node scripts/episode-audio.mjs <ep>` | `mix.wav` = dialogue + effects (no music) |
+| Render | `npm run build && node scripts/record-short.mjs --page episode.html --workers 3 --quality "scale=0.45&ao=0&msaa=0&shadows=pcf&bloom=0" --audio public/episodes/<ep>/mix.wav --out renders/<ep>.mp4` | 1080×1920 MP4 |
+
+Preview with sound and a scrubber: `npm run dev` → http://localhost:5173/episode.html
+
+## Voices (offline Kokoro TTS)
+
+Model files are downloaded into `.tts/` (not committed):
+`https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/{kokoro-v1.0.onnx,voices-v1.0.bin}`.
+Per character in `script.json`: `voice`, `speed`, optional `pitch_hz` (natural resample to that median pitch)
+and `wpm` (pace via time-stretch). Alex = `am_adam`, ~140 Hz, 200 wpm.
+Audition tools: `tools/voice_variants.py`, `tools/voice_analyze.py`, `tools/voice_timbre.py`.
+
+## Render speed
+
+Software rendering in the cloud runs ~1.7 s/frame at full quality. The episode preset (45 % internal
+resolution upscaled to 1080×1920, no AO/MSAA/bloom, depth of field only on close-ups, 3 workers)
+targets ~30 min for 90 s. On a machine with a GPU, drop the `--quality` flags for full quality in minutes.
