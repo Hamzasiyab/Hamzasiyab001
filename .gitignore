@@ -4,3 +4,4 @@ dist/
 renders/.frames-*/
 *.blend1
 renders/stills/
+__pycache__/
