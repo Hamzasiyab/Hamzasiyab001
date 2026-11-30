@@ -1,0 +1,255 @@
+{
+  "title": "IN THIS TOWN 🌈",
+  "cast": {
+    "alex": {
+      "voice": "am_puck",
+      "speed": 0.9,
+      "pitch": 1.32,
+      "narrator": true
+    },
+    "mum": {
+      "voice": "af_sarah",
+      "speed": 0.98
+    },
+    "student": {
+      "voice": "am_liam",
+      "speed": 1.0
+    },
+    "student1": {
+      "voice": "am_echo",
+      "speed": 1.02
+    },
+    "student2": {
+      "voice": "af_nova",
+      "speed": 1.02
+    },
+    "neighbour": {
+      "voice": "am_michael",
+      "speed": 0.95
+    },
+    "mayor": {
+      "voice": "am_onyx",
+      "speed": 0.92
+    },
+    "emily": {
+      "voice": "af_heart",
+      "speed": 0.98
+    }
+  },
+  "scenes": [
+    {
+      "id": 1,
+      "name": "The introduction",
+      "lines": [
+        {
+          "who": "alex",
+          "vo": true,
+          "text": "In this town, EVERYONE is gay."
+        },
+        {
+          "who": "alex",
+          "vo": true,
+          "text": "My dad is gay, my mum is gay, my teachers are gay, even the mayor is gay."
+        },
+        {
+          "who": "alex",
+          "vo": true,
+          "text": "Literally EVERYONE."
+        },
+        {
+          "who": "alex",
+          "vo": true,
+          "text": "And I'm the only straight person here. Let me explain.",
+          "hold": 1.0
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "My arrival",
+      "lines": [
+        {
+          "who": "alex",
+          "vo": true,
+          "text": "When my parents moved us here, I thought it was just a normal town."
+        },
+        {
+          "who": "alex",
+          "vo": true,
+          "text": "My mum told me to go outside and make some friends."
+        },
+        {
+          "who": "mum",
+          "text": "Go meet the neighbours!"
+        },
+        {
+          "who": "alex",
+          "text": "Sure, this place looks normal.",
+          "hold": 0.8
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "The discovery",
+      "lines": [
+        {
+          "who": "alex",
+          "vo": true,
+          "text": "On my first day of school, someone asked me a very strange question."
+        },
+        {
+          "who": "student",
+          "text": "Do you have a boyfriend?"
+        },
+        {
+          "who": "alex",
+          "text": "No, I like girls."
+        },
+        {
+          "who": "student",
+          "text": "WAIT... YOU'RE STRAIGHT?!",
+          "scratch": true,
+          "hold": 0.6
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Everyone finds out",
+      "lines": [
+        {
+          "who": "alex",
+          "vo": true,
+          "text": "Within five minutes, the entire school knew.",
+          "hold": 0.5
+        },
+        {
+          "who": "student1",
+          "text": "GUYS, THE NEW KID IS STRAIGHT!"
+        },
+        {
+          "who": "student2",
+          "text": "SOMEONE CALL THE MAYOR!",
+          "hold": 2.6
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "My neighbours",
+      "lines": [
+        {
+          "who": "alex",
+          "vo": true,
+          "text": "Even my neighbours started questioning me."
+        },
+        {
+          "who": "neighbour",
+          "text": "I heard you're straight."
+        },
+        {
+          "who": "alex",
+          "text": "CAN YOU ALL JUST LEAVE ME ALONE?!",
+          "hold": 1.2
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "My parents",
+      "lines": [
+        {
+          "who": "alex",
+          "vo": true,
+          "text": "I told my parents, but they weren't surprised."
+        },
+        {
+          "who": "alex",
+          "text": "WHY DID YOU MOVE US HERE?!"
+        },
+        {
+          "who": "mum",
+          "text": "The houses were cheap."
+        },
+        {
+          "who": "alex",
+          "text": "YOU SOLD MY FUTURE FOR CHEAP RENT?!",
+          "scratch": true,
+          "hold": 0.8
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "The emergency meeting",
+      "lines": [
+        {
+          "who": "alex",
+          "vo": true,
+          "text": "The mayor even called an emergency meeting because of me.",
+          "hold": 0.6
+        },
+        {
+          "who": "mayor",
+          "text": "WE HAVE A STRAIGHT PERSON IN OUR TOWN!",
+          "scratch": true
+        },
+        {
+          "who": "alex",
+          "text": "I'M LITERALLY JUST A NORMAL PERSON!",
+          "hold": 1.6
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Emily's secret",
+      "lines": [
+        {
+          "who": "alex",
+          "vo": true,
+          "text": "Then I saw Emily. Finally, someone normal!",
+          "hold": 2.4
+        },
+        {
+          "who": "alex",
+          "text": "Emily, you're straight, right?"
+        },
+        {
+          "who": "emily",
+          "text": "Nope. I'm a transgender girl, and I'm gay. I like girls."
+        },
+        {
+          "who": "alex",
+          "text": "WAIT... YOU'RE GAY TOO?!",
+          "scratch": true
+        },
+        {
+          "who": "emily",
+          "text": "OBVIOUSLY?!",
+          "hold": 1.4
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "The ending",
+      "lines": [
+        {
+          "who": "mayor",
+          "text": "EVERYONE, FIND A BOYFRIEND FOR ALEX!"
+        },
+        {
+          "who": "alex",
+          "text": "I'M MOVING TOMORROW!",
+          "hold": 1.0
+        }
+      ]
+    }
+  ],
+  "endCard": {
+    "text": "BRO MOVED INTO THE WRONG TOWN 💀🌈",
+    "duration": 2.5
+  }
+}

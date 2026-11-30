@@ -29,7 +29,14 @@ const fps = Number(opt('--fps', defFps));
 const shot = (path) => page.screenshot({ path, clip: { x: 0, y: 0, width: 1080, height: 1920 } });
 
 try {
-  if (stills) {
+  if (args.includes('--profile')) {   // time rendering vs. capture for a few frames
+    for (const t of [0.5, 0.6, 0.7]) {
+      let a = Date.now(); await page.evaluate((tt) => window.__renderAt(tt), t); const render = Date.now() - a;
+      a = Date.now(); await shot('/tmp/_p.png'); const png = Date.now() - a;
+      a = Date.now(); await page.screenshot({ path: '/tmp/_p.jpg', type: 'jpeg', quality: 92 }); const jpg = Date.now() - a;
+      console.log({ render, png, jpg });
+    }
+  } else if (stills) {
     mkdirSync('renders/stills', { recursive: true });
     for (const t of stills.split(',').map(Number)) {
       await page.evaluate((tt) => window.__renderAt(tt), t);
