@@ -6,7 +6,9 @@ Out:    public/<episode>/audio/line_NNN.wav, public/<episode>/dialogue.wav, publ
 
 - Every line is synthesised with the character's voice; text is lower-cased for the TTS
   (ALL-CAPS words otherwise get spelled out) but captions keep the original casing.
-- Characters with "pitch" are resampled (asetrate) → higher pitch AND faster, chipmunk style.
+- Characters with "pitch_hz" are resampled (asetrate) to that median pitch — the natural way,
+  like a slightly sped-up recording — and "wpm" sets their pace with a time-stretch afterwards.
+  Both are calibrated once per character on a reference passage, so every line sounds the same.
 - Lines are packed back-to-back with short gaps; "scratch": true leaves room for a record scratch.
 - Word timings are estimated from letter counts; a mouth-open envelope (30 fps) drives lip-sync.
 """
@@ -29,23 +31,54 @@ os.makedirs(os.path.join(out, "audio"), exist_ok=True)
 
 SR = 24000
 FPS = 30
-GAP, SCENE_GAP, SCRATCH = 0.3, 0.55, 0.8
+GAP, SCENE_GAP, SCRATCH = 0.2, 0.35, 0.6
 k = Kokoro(os.path.join(ROOT, ".tts/kokoro-v1.0.onnx"), os.path.join(ROOT, ".tts/voices-v1.0.bin"))
 
 
-def tts(text, cfg):
-    spoken = text.lower().replace("...", ",").replace("?!", "?")
-    audio, sr = k.create(spoken, voice=cfg["voice"], speed=cfg.get("speed", 1.0), lang="en-us")
+sys.path.insert(0, os.path.dirname(__file__))
+from voice_analyze import analyze
+
+CALIBRATION = ("When my parents moved us here, I thought it was just a normal town. "
+               "My mum told me to go outside and make some friends.")
+_chains = {}
+
+
+def synth(text, cfg):
+    audio, sr = k.create(text, voice=cfg["voice"], speed=cfg.get("speed", 1.0), lang=cfg.get("lang", "en-us"))
     audio = np.asarray(audio, dtype=np.float32)
-    # trim leading/trailing silence
-    nz = np.where(np.abs(audio) > 0.01)[0]
-    audio = audio[max(0, nz[0] - 240): nz[-1] + 480] if len(nz) else audio
-    if cfg.get("pitch"):
-        tmp_in, tmp_out = "/tmp/_v_in.wav", "/tmp/_v_out.wav"
-        sf.write(tmp_in, audio, sr)
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp_in, "-af",
-                        f"asetrate={int(sr * cfg['pitch'])},aresample={SR}", tmp_out], check=True)
-        audio, sr = sf.read(tmp_out, dtype="float32")
+    nz = np.where(np.abs(audio) > 0.01)[0]                     # trim leading/trailing silence
+    return (audio[max(0, nz[0] - 240): nz[-1] + 480] if len(nz) else audio), sr
+
+
+def ffmpeg(audio, sr, chain):
+    sf.write("/tmp/_v_in.wav", audio, sr)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", "/tmp/_v_in.wav", "-af", chain, "/tmp/_v_out.wav"], check=True)
+    return sf.read("/tmp/_v_out.wav", dtype="float32")[0]
+
+
+def chain_for(who, cfg):
+    """Calibrate a character's processing once: resample to pitch_hz, time-stretch to wpm."""
+    if who in _chains:
+        return _chains[who]
+    chain = f"aresample={SR}"
+    if cfg.get("pitch_hz") or cfg.get("wpm"):
+        a, sr = synth(CALIBRATION.lower(), cfg)
+        sf.write("/tmp/_cal.wav", a, sr)
+        factor = cfg["pitch_hz"] / analyze("/tmp/_cal.wav")[0] if cfg.get("pitch_hz") else 1.0
+        chain = f"asetrate={int(sr * factor)},aresample={SR}"
+        if cfg.get("wpm"):
+            b = ffmpeg(a, sr, chain)
+            wpm = len(CALIBRATION.split()) / (len(b) / SR / 60)
+            chain += f",rubberband=tempo={cfg['wpm'] / wpm:.3f}:transients=smooth:window=long"
+        print(f"[{who}] {chain}")
+    _chains[who] = chain
+    return chain
+
+
+def tts(text, cfg, who):
+    spoken = text.lower().replace("...", ",").replace("?!", "?")
+    audio, sr = synth(spoken, cfg)
+    audio = ffmpeg(audio, sr, chain_for(who, cfg))
     return audio / max(0.05, np.abs(audio).max()) * 0.85
 
 
@@ -72,7 +105,7 @@ for si, scene in enumerate(ep["scenes"]):
     scene_start = t
     for li, line in enumerate(scene["lines"]):
         cfg = ep["cast"][line["who"]]
-        audio = tts(line["text"], cfg)
+        audio = tts(line["text"], cfg, line["who"])
         dur = len(audio) / SR
         idx = len(lines)
         sf.write(os.path.join(out, "audio", f"line_{idx:03d}.wav"), audio, SR)
