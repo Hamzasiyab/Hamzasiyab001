@@ -1,0 +1,18 @@
+{
+  "title": "EL TÚNEL · intro",
+  "cast": {
+    "castel": { "voice": "em_alex", "speed": 0.92, "lang": "es", "narrator": true }
+  },
+  "scenes": [
+    { "id": 1, "name": "La galería", "lines": [
+      { "who": "castel", "vo": true, "text": "En esta ciudad, todos miran mis cuadros." },
+      { "who": "castel", "vo": true, "text": "Pero nadie los entiende.", "hold": 0.3 },
+      { "who": "castel", "vo": true, "text": "Nadie... excepto ella.", "hold": 1.0 }
+    ]},
+    { "id": 2, "name": "La confesión", "lines": [
+      { "who": "castel", "vo": true, "text": "Bastará decir que soy Juan Pablo Castel,", "hold": 0.1 },
+      { "who": "castel", "vo": true, "text": "el pintor que mató a María Iribarne.", "scratch": true, "hold": 0.8 }
+    ]}
+  ],
+  "endCard": { "text": "EL TÚNEL\nErnesto Sabato\nFahad Siyab", "duration": 3.5 }
+}

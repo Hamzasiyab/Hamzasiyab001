@@ -76,7 +76,7 @@ def chain_for(who, cfg):
 
 
 def tts(text, cfg, who):
-    spoken = text.lower().replace("...", ",").replace("?!", "?")
+    spoken = text.lower().replace("...", ",").replace("?!", "?").replace("…", ",")
     audio, sr = synth(spoken, cfg)
     audio = ffmpeg(audio, sr, chain_for(who, cfg))
     return audio / max(0.05, np.abs(audio).max()) * 0.85
