@@ -15,12 +15,20 @@ const page = await browser.newPage();
 await page.setContent(`<style>@font-face{font-family:Graduate;src:url(data:font/woff2;base64,${font})}</style>
   <div style="font-family:Graduate">23</div>`);
 await page.addScriptTag({ content: readFileSync('textures/painters.js', 'utf8') });
+await page.addScriptTag({ content: readFileSync('textures/cast.js', 'utf8') });
 await page.evaluate(() => document.fonts.load('200px Graduate'));
 const names = await page.evaluate(() => Object.keys(window.PAINTERS));
 for (const name of names) {
   if (only.length && !only.includes(name)) continue;
   const t0 = Date.now();
-  const url = await page.evaluate((n) => window.PAINTERS[n]().toDataURL('image/png'), name);
+  const url = await page.evaluate((n) => {
+    let c = window.PAINTERS[n]();
+    if (n.includes('_face_') && !n.startsWith('boy_') && !n.startsWith('girl_')) { // 512px is plenty for faces
+      const d = document.createElement('canvas'); d.width = d.height = 512;
+      d.getContext('2d').drawImage(c, 0, 0, 512, 512); c = d;
+    }
+    return c.toDataURL('image/png');
+  }, name);
   const file = `assets/textures/${name}.png`;
   writeFileSync(file, Buffer.from(url.split(',')[1], 'base64'));
   if (name.includes('_face_')) copyFileSync(file, `public/textures/faces/${name}.png`);

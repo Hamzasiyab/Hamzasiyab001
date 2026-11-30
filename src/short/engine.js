@@ -124,14 +124,21 @@ const GradeShader = {
 
 // ------------------------------------------------------------------ stage
 export class Stage {
+  /**
+   * quality: URL flags let renders trade quality for speed (software rendering is slow):
+   *   ?scale=0.67  internal resolution   ?msaa=0|2|4   ?ao=0  ?dof=0  ?bloom=0  ?shadows=pcf
+   */
   constructor(container, { capture = false } = {}) {
+    const q = new URLSearchParams(location.search);
+    const scale = Number(q.get('scale') || 1), rw = Math.round(W * scale), rh = Math.round(H * scale);
+    this.flags = { ao: q.get('ao') !== '0', dof: q.get('dof') !== '0', bloom: q.get('bloom') !== '0' };
     const r = (this.renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: capture, powerPreference: 'high-performance' }));
     r.setPixelRatio(1);
-    r.setSize(W, H, false);
+    r.setSize(rw, rh, false);
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.0;
     r.shadowMap.enabled = true;
-    r.shadowMap.type = THREE.VSMShadowMap;
+    r.shadowMap.type = q.get('shadows') === 'pcf' ? THREE.PCFSoftShadowMap : THREE.VSMShadowMap;
     container.appendChild(r.domElement);
 
     this.scene = new THREE.Scene();
@@ -142,19 +149,19 @@ export class Stage {
 
     this.camera = new THREE.PerspectiveCamera(40, W / H, 0.1, 200);
 
-    const target = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 });
+    const target = new THREE.WebGLRenderTarget(rw, rh, { type: THREE.HalfFloatType, samples: Number(q.get('msaa') ?? 4) });
     const c = (this.composer = new EffectComposer(r, target));
     c.setPixelRatio(1);
-    c.setSize(W, H);
+    c.setSize(rw, rh);
     c.addPass(new RenderPass(this.scene, this.camera));
-    this.ao = new GTAOPass(this.scene, this.camera, W, H);
+    this.ao = new GTAOPass(this.scene, this.camera, rw, rh);
     this.ao.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.5, thickness: 2, scale: 1.2, samples: 16 });
     this.ao.blendIntensity = 0.85;
-    c.addPass(this.ao);
+    if (this.flags.ao) c.addPass(this.ao);
     this.dof = new BokehPass(this.scene, this.camera, { focus: 10, aperture: 0.0009, maxblur: 0.012 });
-    c.addPass(this.dof);
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.22, 0.5, 0.92);
-    c.addPass(this.bloom);
+    if (this.flags.dof) c.addPass(this.dof);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(rw / 2, rh / 2), 0.22, 0.5, 0.92);
+    if (this.flags.bloom) c.addPass(this.bloom);
     this.grade = new ShaderPass(GradeShader);
     c.addPass(this.grade);
     c.addPass(new OutputPass());

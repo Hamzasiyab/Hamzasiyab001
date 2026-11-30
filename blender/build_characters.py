@@ -111,7 +111,7 @@ def scalp(azimuth, elevation, lift=0.0, sweep=(0, 1, -0.35), out=0.0):
     return p, (t + n * lift).normalized(), n
 
 
-def boy_hair(head):
+def boy_hair(head, tex="hair_brown.png"):
     """Swept-back hair with a lifted fringe, built from overlapping flattened clumps."""
     parts = [hair_cap("cap", front_line=1.0, back_line=0.32)]
     spec = []
@@ -131,10 +131,10 @@ def boy_hair(head):
         parts.append(feather(f"f{i}", p, d, n, ln, rad))
     h = join(parts, "HairMesh")
     uv_world(h, scale=1.2)
-    finish(h, mat("HairBrown", tex="hair_brown.png", rough=0.62), smooth_angle=75, parent=head)
+    finish(h, mat("Hair_" + tex, tex=tex, rough=0.62), smooth_angle=75, parent=head)
 
 
-def girl_hair(head):
+def girl_hair(head, tex="hair_auburn.png"):
     """Long straight hair: side-swept bangs, crown clumps, short side strands, long back hair."""
     parts = [hair_cap("cap", front_line=1.0, back_line=0.12, r=0.71)]
     spec = []  # (azimuth, elevation, lift, length, radius, sweep, flat)
@@ -155,7 +155,7 @@ def girl_hair(head):
         parts.append(feather(f"g{i}", p, d, n, ln, rad, flat=fl))
     h = join(parts, "HairMesh")
     uv_world(h, scale=1.2)
-    finish(h, mat("HairAuburn", tex="hair_auburn.png", rough=0.58), smooth_angle=75, parent=head)
+    finish(h, mat("Hair_" + tex, tex=tex, rough=0.58), smooth_angle=75, parent=head)
 
 
 def build(kind):
@@ -171,5 +171,6 @@ def build(kind):
     export_glb(f"public/models/{kind}.glb")
 
 
-for k in (sys.argv[1:] or ["boy", "girl"]):
-    build(k)
+if __name__ == "__main__":
+    for k in (sys.argv[1:] or ["boy", "girl"]):
+        build(k)
