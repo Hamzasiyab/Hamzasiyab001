@@ -8,7 +8,11 @@
     "build": "vite build",
     "preview": "vite preview",
     "record": "node scripts/record.mjs",
-    "share": "node scripts/build-share.mjs"
+    "share": "node scripts/build-share.mjs",
+    "textures": "node scripts/make-textures.mjs",
+    "characters": ".venv-blender/bin/python blender/build_characters.py",
+    "room": ".venv-blender/bin/python blender/build_room.py",
+    "record:short": "node scripts/record-short.mjs"
   },
   "repository": {
     "type": "git",
@@ -22,6 +26,8 @@
   },
   "homepage": "https://github.com/Hamzasiyab/Hamzasiyab001#readme",
   "dependencies": {
+    "@fontsource/graduate": "^5.3.0",
+    "@fontsource/poppins": "^5.3.0",
     "three": "^0.187.0"
   },
   "devDependencies": {

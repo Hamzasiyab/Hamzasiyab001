@@ -1,0 +1,29 @@
+// Paint every texture in textures/painters.js with a headless browser canvas and save PNGs.
+// Usage: node scripts/make-textures.mjs [name ...]   (no names = all)
+// Output: assets/textures/*.png (Blender inputs) and public/textures/faces/*.png (runtime face swaps)
+import { createRequire } from 'node:module';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+const { chromium } = createRequire(import.meta.url)('playwright');
+
+const only = process.argv.slice(2);
+const font = readFileSync('node_modules/@fontsource/graduate/files/graduate-latin-400-normal.woff2').toString('base64');
+mkdirSync('assets/textures', { recursive: true });
+mkdirSync('public/textures/faces', { recursive: true });
+
+const browser = await chromium.launch();
+const page = await browser.newPage();
+await page.setContent(`<style>@font-face{font-family:Graduate;src:url(data:font/woff2;base64,${font})}</style>
+  <div style="font-family:Graduate">23</div>`);
+await page.addScriptTag({ content: readFileSync('textures/painters.js', 'utf8') });
+await page.evaluate(() => document.fonts.load('200px Graduate'));
+const names = await page.evaluate(() => Object.keys(window.PAINTERS));
+for (const name of names) {
+  if (only.length && !only.includes(name)) continue;
+  const t0 = Date.now();
+  const url = await page.evaluate((n) => window.PAINTERS[n]().toDataURL('image/png'), name);
+  const file = `assets/textures/${name}.png`;
+  writeFileSync(file, Buffer.from(url.split(',')[1], 'base64'));
+  if (name.includes('_face_')) copyFileSync(file, `public/textures/faces/${name}.png`);
+  console.log(`✓ ${file} (${Date.now() - t0} ms)`);
+}
+await browser.close();

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Short Preview</title>
+  <style>
+    :root { --bg: #0c0d10; --fg: #e9ebef; --muted: #8a8f99; --accent: #4f8cff; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 14px Inter, system-ui, sans-serif; overflow: hidden; }
+    #wrap { position: fixed; inset: 0 0 56px; display: grid; place-items: center; }
+    /* the 1080x1920 frame, scaled to fit the window */
+    #frame { position: relative; width: 1080px; height: 1920px; transform-origin: center; background: #000; overflow: hidden; }
+    #frame canvas { width: 100%; height: 100%; display: block; }
+    #caption { position: absolute; left: 0; right: 0; top: 63%; text-align: center; pointer-events: none;
+      font: 800 112px/1 Poppins, sans-serif; color: #fff; letter-spacing: -1px;
+      -webkit-text-stroke: 10px #000; paint-order: stroke fill;
+      text-shadow: 0 6px 18px rgba(0,0,0,.55); }
+    #caption span { display: inline-block; }
+    #bar { position: fixed; left: 0; right: 0; bottom: 0; height: 56px; display: flex; gap: 12px; align-items: center; padding: 0 16px; }
+    #bar button { background: #22252c; color: var(--fg); border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+    #bar input { flex: 1; accent-color: var(--accent); }
+    #time { color: var(--muted); font-variant-numeric: tabular-nums; width: 64px; }
+    body.capture #bar { display: none; }
+    body.capture #wrap { inset: 0; place-items: start; }
+  </style>
+</head>
+<body>
+  <div id="wrap"><div id="frame"><div id="caption"></div></div></div>
+  <div id="bar"><button id="play">Pause</button><input id="scrub" type="range" min="0" max="1" step="0.001" value="0" /><span id="time">0.00s</span></div>
+  <script type="module" src="/src/short/main.js"></script>
+</body>
+</html>

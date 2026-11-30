@@ -3,3 +3,4 @@ dist/
 .venv-blender/
 renders/.frames-*/
 *.blend1
+renders/stills/

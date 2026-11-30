@@ -62,3 +62,47 @@ It shows up as a button automatically. Joints you leave out of a keyframe go bac
 ## Included animations
 
 Idle, Walk, Run, Jump, Wave, Dance. Open `?anim=Dance` to start on a specific one.
+
+---
+
+# Shorts pipeline (9:16 story clips)
+
+Vertical 1080×1920 story shorts with full sets, a cast, camera cuts, captions and sound.
+
+```
+textures/painters.js ──(npm run textures)──▶ assets/textures/*.png   faces, clothing atlases, wood, paint…
+blender/build_characters.py ──(npm run characters)──▶ public/models/boy.glb, girl.glb
+blender/build_room.py ──(npm run room)──▶ public/models/room.glb       bedroom + hallway set
+src/short/sample-door.js   the short itself: shots, cameras, acting, captions, sound cues
+npm run build && npm run record:short   ──▶ renders/short_silent.mp4
+node scripts/make-sfx.mjs renders/short_silent.mp4 renders/short.mp4   ──▶ with sound
+```
+
+Live preview with a scrubber: `npm run dev` then open http://localhost:5173/short.html
+
+## Writing a short
+
+A short is one JS file (see `src/short/sample-door.js`). Everything is keyframed as
+`[time, value, easing?]` with easing `inOut` (default), `out`, `in`, `back` (overshoot), `linear` or `step`.
+
+| Field | What it controls |
+|---|---|
+| `shots[]` | `start`/`end`, camera `pos`, `target`, `focus` (depth-of-field point), `fov`, `aperture`, `shake`, and a colour `grade` |
+| `cast.<id>.perf` | `place` (position + yaw, changes at cuts), `face` (expression swaps), joint keys `Head`, `Torso`, `ArmL`, `ArmR`, `LegL`, `LegR`, `RootPos` |
+| `captions` | `[time, word]`: one bold word on screen at a time |
+| `door`, `hallLight` | set animation (door swing in degrees, light flicker multiplier) |
+| `sfx` | sound cues: `drone`, `click`, `hit`, `whoosh`, `creak`, `buzz` |
+
+Any frame renders on its own (`short.html?capture&t=2.5`), so `node scripts/record-short.mjs --stills 0.5,2.8`
+gives quick still checks before a full render.
+
+## Adding characters / expressions
+
+- Clothing is painted into 4×2 atlases (front, back, sides, top, bottom) in `textures/painters.js`; copy `boyTorso` / `boyArm` / `boyLeg` for a new outfit.
+- Faces are 2D decals projected onto the head. Add one to `FACES` in `painters.js` and list it in the actor's `faces`.
+- Hair is built from flattened "feather" clumps placed on the scalp (`scalp()` + `feather()` in `build_characters.py`).
+
+## Render look
+
+ACES tone mapping, soft VSM shadows, ambient occlusion (GTAO), depth of field (Bokeh), light bloom,
+then a grade pass (tint, contrast, vignette, film grain), with a handheld camera wobble.
