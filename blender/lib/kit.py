@@ -210,8 +210,9 @@ def uv_front_projection(o, back_uv=(0.02, 0.98)):
     bm.to_mesh(me); bm.free()
 
 
-def uv_world(o, scale=4.0, rot90=False):
-    """Box-projected UVs in world units (1 texture repeat = `scale` units) for tiling materials."""
+def uv_world(o, scale=4.0, rot90=False, scale_v=None):
+    """Box-projected UVs in world units (1 texture repeat = `scale` units) for tiling materials.
+    `scale_v` sets a different vertical repeat for walls (e.g. one locker texture per locker height)."""
     me = o.data
     mw = o.matrix_world
     bm = bmesh.new(); bm.from_mesh(me)
@@ -226,5 +227,5 @@ def uv_world(o, scale=4.0, rot90=False):
             else:         u, v = p.x, p.y
             if rot90:
                 u, v = v, u
-            l[uv].uv = (u / scale, v / scale)
+            l[uv].uv = (u / scale, v / (scale_v if (scale_v and ax != 2) else scale))
     bm.to_mesh(me); bm.free()

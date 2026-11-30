@@ -1,10 +1,9 @@
-node_modules/
-dist/
-.venv-blender/
-renders/.frames-*/
 *.blend1
-renders/stills/
-__pycache__/
-renders/.frames-*/
 .tts/
+.venv-blender/
 .venv-tts/
+__pycache__/
+dist/
+node_modules/
+renders/.frames-*/
+renders/stills/

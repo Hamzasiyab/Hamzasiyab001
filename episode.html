@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Episode Player</title>
+  <style>
+    :root { --bg: #0c0d10; --fg: #e9ebef; --muted: #8a8f99; --accent: #4f8cff; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 14px Inter, system-ui, sans-serif; overflow: hidden; }
+    #wrap { position: fixed; inset: 0 0 56px; display: grid; place-items: center; }
+    /* the 1080x1920 frame, scaled to fit the window */
+    #frame { position: relative; width: 1080px; height: 1920px; transform-origin: center; background: #000; overflow: hidden; }
+    #frame canvas { width: 100%; height: 100%; display: block; }
+    #caption { position: absolute; left: 0; right: 0; top: 63%; text-align: center; pointer-events: none;
+      font: 800 112px/1 Poppins, sans-serif; color: #fff; letter-spacing: -1px;
+      -webkit-text-stroke: 10px #000; paint-order: stroke fill;
+      text-shadow: 0 6px 18px rgba(0,0,0,.55); }
+    #caption span { display: inline-block; }
+    #bar { position: fixed; left: 0; right: 0; bottom: 0; height: 56px; display: flex; gap: 12px; align-items: center; padding: 0 16px; }
+    #bar button { background: #22252c; color: var(--fg); border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+    #bar input { flex: 1; accent-color: var(--accent); }
+    #time { color: var(--muted); font-variant-numeric: tabular-nums; width: 64px; }
+    body.capture #bar { display: none; }
+    .ov { position: absolute; inset: 0; pointer-events: none; }
+    [hidden] { display: none !important; }
+    #rec { border: 18px solid rgba(255,255,255,.0); }
+    #rec .dot { position: absolute; top: 120px; left: 80px; display: flex; gap: 18px; align-items: center; font: 700 52px Inter, sans-serif; color: #fff; text-shadow: 0 2px 8px #000; }
+    #rec .dot::before { content: ""; width: 40px; height: 40px; border-radius: 50%; background: #ff2d2d; box-shadow: 0 0 20px #ff2d2d; }
+    #rec .frame { position: absolute; inset: 70px 50px; border: 6px solid rgba(255,255,255,.85); border-radius: 40px; }
+    #rec .time { position: absolute; top: 122px; right: 90px; font: 700 50px Inter, sans-serif; color: #fff; text-shadow: 0 2px 8px #000; }
+    #notifications { display: flex; flex-direction: column; gap: 22px; padding: 140px 60px 0; }
+    #notifications .note { background: rgba(245,245,247,.94); border-radius: 36px; padding: 26px 34px; box-shadow: 0 10px 30px rgba(0,0,0,.35); display: flex; flex-direction: column; gap: 6px; font: 500 40px Inter, sans-serif; color: #111; }
+    #notifications .note b { font-size: 32px; letter-spacing: .5px; color: #555; text-transform: uppercase; }
+    #glow { background: radial-gradient(ellipse at 50% 30%, rgba(255,245,220,.55), rgba(255,240,200,0) 60%), linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,0) 50%); mix-blend-mode: screen; }
+    #sparkle { background:
+      radial-gradient(circle at 30% 34%, rgba(255,255,255,.95) 0 6px, transparent 7px),
+      radial-gradient(circle at 68% 30%, rgba(255,255,255,.95) 0 8px, transparent 9px),
+      radial-gradient(circle at 76% 42%, rgba(255,240,180,.9) 0 5px, transparent 6px),
+      radial-gradient(circle at 24% 46%, rgba(255,240,180,.9) 0 5px, transparent 6px),
+      radial-gradient(ellipse at 50% 40%, rgba(255,190,220,.35), transparent 60%); }
+    #endcard { background: radial-gradient(circle at 50% 45%, #2a1650, #07060c 70%); display: grid; place-items: center; }
+    #endcard div { font: 800 118px/1.12 Poppins, sans-serif; color: #fff; text-align: center; padding: 0 70px;
+      -webkit-text-stroke: 10px #000; paint-order: stroke fill; text-shadow: 0 8px 30px rgba(0,0,0,.6); }
+    body.capture #wrap { inset: 0; place-items: start; }
+  </style>
+</head>
+<body>
+  <div id="wrap"><div id="frame">
+    <div id="glow" class="ov" hidden></div>
+    <div id="sparkle" class="ov" hidden></div>
+    <div id="rec" class="ov" hidden><div class="frame"></div><div class="dot">REC</div><div class="time">00:00</div></div>
+    <div id="notifications" class="ov" hidden></div>
+    <div id="caption"></div>
+    <div id="endcard" class="ov" hidden><div>BRO MOVED INTO THE WRONG TOWN 💀🌈</div></div>
+  </div></div>
+  <div id="bar"><button id="play">Pause</button><input id="scrub" type="range" min="0" max="1" step="0.001" value="0" /><span id="time">0.00s</span></div>
+  <script type="module" src="/src/episode/main.js"></script>
+</body>
+</html>

@@ -16,6 +16,7 @@ await page.setContent(`<style>@font-face{font-family:Graduate;src:url(data:font/
   <div style="font-family:Graduate">23</div>`);
 await page.addScriptTag({ content: readFileSync('textures/painters.js', 'utf8') });
 await page.addScriptTag({ content: readFileSync('textures/cast.js', 'utf8') });
+await page.addScriptTag({ content: readFileSync('textures/sets.js', 'utf8') });
 await page.evaluate(() => document.fonts.load('200px Graduate'));
 const names = await page.evaluate(() => Object.keys(window.PAINTERS));
 for (const name of names) {
