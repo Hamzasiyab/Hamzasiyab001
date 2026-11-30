@@ -2,11 +2,11 @@
 // Usage:
 //   node scripts/record-short.mjs                     -> renders/short.mp4 (full length)
 //   node scripts/record-short.mjs --stills 0.5,2.8    -> renders/stills/t0.50.png ...
-//   node scripts/record-short.mjs --out renders/x.mp4 --fps 30
+//   node scripts/record-short.mjs --out renders/x.mp4 --fps 60 [--fresh]
 // Requires `npm run build` first (serves dist/ via vite preview).
 import { createRequire } from 'node:module';
 import { spawn, execFileSync } from 'node:child_process';
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync, rmSync, existsSync } from 'node:fs';
 import { setTimeout as wait } from 'node:timers/promises';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
@@ -38,11 +38,15 @@ try {
     }
   } else {
     const tmp = 'renders/.frames-short';
-    rmSync(tmp, { recursive: true, force: true }); mkdirSync(tmp, { recursive: true });
+    // frames already on disk are kept (resume an interrupted render; pass --fresh to start over)
+    if (args.includes('--fresh')) rmSync(tmp, { recursive: true, force: true });
+    mkdirSync(tmp, { recursive: true });
     const n = Math.round(duration * fps), t0 = Date.now();
     for (let i = 0; i < n; i++) {
+      const file = `${tmp}/${String(i).padStart(4, '0')}.png`;
+      if (existsSync(file)) continue;
       await page.evaluate((tt) => window.__renderAt(tt), i / fps);
-      await shot(`${tmp}/${String(i).padStart(4, '0')}.png`);
+      await shot(file);
       if (i % 10 === 0) console.log(`frame ${i}/${n}  ${((Date.now() - t0) / 1000).toFixed(0)}s`);
     }
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', `${tmp}/%04d.png`,
