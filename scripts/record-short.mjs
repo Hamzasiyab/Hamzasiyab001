@@ -4,6 +4,7 @@
 //   node scripts/record-short.mjs --page episode.html --out renders/ep.mp4 --workers 3 --quality "scale=0.45&…"
 //   node scripts/record-short.mjs --stills 0.5,2.8              -> renders/stills/t0.50.png ...
 //   --fps 30   --fresh (discard frames already on disk; by default an interrupted render resumes)
+//   --landscape        16:9 (1920x1080) instead of 9:16
 //   --audio file.wav   mux this audio track into the MP4
 //   --profile          time rendering vs. capture for a few frames
 // Quality flags (see Stage in src/short/engine.js): scale=0.45  msaa=0  ao=0  dof=0  bloom=0  shadows=pcf
@@ -22,7 +23,8 @@ const out = opt('--out', 'renders/short.mp4');
 const workers = Number(opt('--workers', 1));
 const quality = opt('--quality', '');
 const PORT = Number(process.env.PORT || 4180);
-const url = `http://localhost:${PORT}/${pagePath}${pagePath.includes('?') ? '&' : '?'}capture${quality ? '&' + quality : ''}`;
+const [VW, VH] = args.includes('--landscape') ? [1920, 1080] : [1080, 1920];
+const url = `http://localhost:${PORT}/${pagePath}${pagePath.includes('?') ? '&' : '?'}capture${args.includes('--landscape') ? '&landscape' : ''}${quality ? '&' + quality : ''}`;
 
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'ignore' });
 await wait(2500);
@@ -30,14 +32,14 @@ const browsers = [];
 async function openPage() {   // one browser per worker: separate GPU processes render in parallel
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   browsers.push(b);
-  const page = await b.newPage({ viewport: { width: 1080, height: 1920 } });
+  const page = await b.newPage({ viewport: { width: VW, height: VH } });
   page.on('pageerror', (e) => console.error('page error:', e.message));
   await page.goto(url);
   await page.waitForFunction(() => window.__ready === true, null, { timeout: 600000 });
   await page.evaluate(() => document.fonts.ready);
   return page;
 }
-const shot = (page, path) => page.screenshot({ path, clip: { x: 0, y: 0, width: 1080, height: 1920 },
+const shot = (page, path) => page.screenshot({ path, clip: { x: 0, y: 0, width: VW, height: VH },
   ...(path.endsWith('.jpg') ? { type: 'jpeg', quality: 92 } : {}) });
 
 try {
@@ -79,7 +81,7 @@ try {
     const audio = opt('--audio');
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', `${tmp}/%05d.jpg`,
       ...(audio ? ['-i', audio] : []),
-      '-vf', 'scale=1080:1920:flags=lanczos', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p',
+      '-vf', `scale=${VW}:${VH}:flags=lanczos`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p',
       ...(audio ? ['-c:a', 'aac', '-b:a', '192k', '-shortest'] : []), '-movflags', '+faststart', out]);
     console.log(`✓ ${out}  (${((Date.now() - t0) / 60000).toFixed(1)} min)`);
   }

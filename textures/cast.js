@@ -280,6 +280,15 @@ const CAST = {
     top: { type: 'hoodie', color: '#4f6b3a' }, bottom: { type: 'jeans', color: '#2a2a33' }, shoes: '#222', sole: '#fff' },
   neighbour: { skin: '#e8bc96', seed: 17, face: { beard: 'rgba(110,70,40,.9)', brow: '#6b4226' },
     top: { type: 'polo', color: '#2f5fa8', collar: '#ffffff' }, bottom: { type: 'khaki', color: '#8f7d5c' }, shoes: '#5a3e2a', sole: '#2a1e14' },
+  // El túnel (1946): Castel, María and gallery visitors
+  castel: { skin: '#e3b991', seed: 41, face: { brow: '#16100c', bags: true },
+    top: { type: 'suit', color: '#2f2924', tie: '#5b1e22' }, bottom: { type: 'suit', color: '#26211d' }, shoes: '#111', sole: '#111' },
+  maria: { skin: '#efc9a6', seed: 43, face: { lashes: true, lips: '#9c2f3f', brow: '#2a1a12' },
+    top: { type: 'tee', color: '#2f4a72', scoop: true, long: true }, bottom: { type: 'suit', color: '#283042' }, shoes: '#1a1a1a', sole: '#1a1a1a' },
+  visitorA: { skin: '#e8be98', seed: 45, face: { glasses: '#3a2a20', brow: '#555' },
+    top: { type: 'suit', color: '#6b6e74', tie: '#1f3f78' }, bottom: { type: 'suit', color: '#5c5f66' }, shoes: '#2a1d14', sole: '#2a1d14' },
+  visitorB: { skin: '#f0cfb2', seed: 47, face: { lashes: true, lips: '#b0485a' },
+    top: { type: 'cardigan', color: '#8a3b46', under: '#efe6d6' }, bottom: { type: 'suit', color: '#3b3530' }, shoes: '#3b2a1e', sole: '#3b2a1e' },
   // background extras (townsfolk / couples / crowd)
   extra1: { skin: '#f0c4a0', seed: 21, face: {}, top: { type: 'tee', color: '#7e57c2', print: 'stripes', printColor: '#fff' }, bottom: { type: 'jeans', color: '#33415c' } },
   extra2: { skin: '#a86b45', seed: 23, face: { beard: 'rgba(30,20,15,.8)' }, top: { type: 'hoodie', color: '#e0e0e0' }, bottom: { type: 'jeans', color: '#1f2b44' } },

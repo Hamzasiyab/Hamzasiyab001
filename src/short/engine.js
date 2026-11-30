@@ -14,7 +14,9 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
-export const W = 1080, H = 1920;
+// 9:16 by default; ?landscape renders 16:9 (e.g. for a YouTube intro)
+export const LANDSCAPE = new URLSearchParams(location.search).has('landscape');
+export const W = LANDSCAPE ? 1920 : 1080, H = LANDSCAPE ? 1080 : 1920;
 const D2R = Math.PI / 180;
 
 // ------------------------------------------------------------------ keyframe sampling

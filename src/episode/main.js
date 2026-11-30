@@ -5,21 +5,24 @@
  */
 import * as THREE from 'three';
 import '@fontsource/poppins/800.css';
-import { Stage, W, H } from '../short/engine.js';
+import { Stage, W, H, LANDSCAPE } from '../short/engine.js';
 import { Actor, POSES, walk, lipsync } from './acting.js';
-import direction from '../episodes/in-this-town/direction.js';
 
 const params = new URLSearchParams(location.search);
 const capture = params.has('capture');
 if (capture) document.body.classList.add('capture');
+if (new URLSearchParams(location.search).has('landscape')) document.body.classList.add('landscape');
 const ep = params.get('ep') || 'in-this-town';
 const base = new URL('.', document.baseURI).href;
 const D2R = Math.PI / 180;
 
 const T = await (await fetch(`${base}episodes/${ep}/timeline.json`)).json();
-const { shots } = direction(T);
+const directions = import.meta.glob('../episodes/*/direction.js');
+const { default: direction } = await directions[`../episodes/${ep}/direction.js`]();
+const { shots, sets: setNames = ['town', 'school', 'hall', 'home'] } = direction(T);
 
 const frame = document.getElementById('frame');
+frame.style.width = `${W}px`; frame.style.height = `${H}px`;
 const stage = new Stage(frame, { capture });
 const S = stage.scene;
 S.environmentIntensity = 0.45;
@@ -44,19 +47,29 @@ function addSun(set, color, intensity, offset) {
   set.root.add(sun, sun.target);
   set.sun = sun; set.sunOffset = new THREE.Vector3(...offset);
 }
-const town = await loadSet('town');
-town.root.add(new THREE.HemisphereLight('#d6e8ff', '#6f8f4a', 1.1));
-addSun(town, '#fff1dc', 3.2, [35, 55, 25]);
-const school = await loadSet('school');
-school.root.add(new THREE.HemisphereLight('#ffffff', '#a39a8c', 1.3));
-addSun(school, '#fff8ee', 1.8, [6, 30, 10]);
-const hall = await loadSet('hall');
-hall.root.add(new THREE.HemisphereLight('#fff6e6', '#8a6a4a', 1.2));
-addSun(hall, '#fff0dc', 2.0, [14, 30, 22]);
-const home = await loadSet('home');
-home.root.add(new THREE.HemisphereLight('#fff4e6', '#7a6250', 1.15));
-addSun(home, '#fff3e0', 1.8, [-20, 25, 8]);
-const tv = new THREE.PointLight('#8fc6ff', 18, 0, 2); tv.position.set(12.5, 5.4, 1); home.root.add(tv);
+const LIGHTS = {
+  town: (set) => { set.root.add(new THREE.HemisphereLight('#d6e8ff', '#6f8f4a', 1.1)); addSun(set, '#fff1dc', 3.2, [35, 55, 25]); },
+  school: (set) => { set.root.add(new THREE.HemisphereLight('#ffffff', '#a39a8c', 1.3)); addSun(set, '#fff8ee', 1.8, [6, 30, 10]); },
+  hall: (set) => { set.root.add(new THREE.HemisphereLight('#fff6e6', '#8a6a4a', 1.2)); addSun(set, '#fff0dc', 2.0, [14, 30, 22]); },
+  home: (set) => {
+    set.root.add(new THREE.HemisphereLight('#fff4e6', '#7a6250', 1.15)); addSun(set, '#fff3e0', 1.8, [-20, 25, 8]);
+    const tv = new THREE.PointLight('#8fc6ff', 18, 0, 2); tv.position.set(12.5, 5.4, 1); set.root.add(tv);
+  },
+  gallery: (set) => {
+    set.root.add(new THREE.HemisphereLight('#fff3e0', '#6a5040', 0.9)); addSun(set, '#ffeccc', 1.6, [10, 30, 20]);
+    for (const x of [-11, 0, 11]) {   // picture lights on the back wall
+      const sp = new THREE.SpotLight('#ffe2b8', 160, 0, 0.45, 0.8, 2); sp.position.set(x, 12, -9); sp.target.position.set(x, 6.5, -14.8);
+      set.root.add(sp, sp.target);
+    }
+  },
+  tunnel: (set) => {
+    set.root.add(new THREE.HemisphereLight('#9fb0d0', '#201810', 0.18));
+    addSun(set, '#ffe9c8', 2.4, [0, 6, -60]);              // light at the end of the tunnel → long silhouette shadows
+    for (const z of [0, -16, -32, -48]) { const p = new THREE.PointLight('#ffb870', 22, 0, 2); p.position.set(0, 6, z); set.root.add(p); }
+  },
+};
+for (const name of setNames) LIGHTS[name](await loadSet(name));
+const hall = sets.hall || { root: new THREE.Group() };
 const doorL = hall.root.getObjectByName('DoorL'), doorR = hall.root.getObjectByName('DoorR');
 
 // ------------------------------------------------------------------ cast (with clones for "id#n")
@@ -112,6 +125,7 @@ function actorState(c, t) {
 // ------------------------------------------------------------------ overlays
 const cap = document.getElementById('caption');
 const ov = Object.fromEntries(['rec', 'notifications', 'glow', 'sparkle', 'endcard'].map((n) => [n, document.getElementById(n)]));
+ov.endcard.innerHTML = `<div>${T.endCard.text.split('\n').map((l, i) => `<span class="l${i}">${l}</span>`).join('')}</div>`;
 let lastWord = '';
 function captions(t) {
   let word = '', t0 = 0;
@@ -153,7 +167,7 @@ function evaluate(tReal) {
   for (const [a, b] of scratchWindows) if (tReal >= a && tReal < b) { t = a; freeze = (tReal - a) / (b - a); }
   const shot = shots.find((s) => tReal >= s.start && tReal < s.end) || shots.at(-1);
   for (const [name, set] of Object.entries(sets)) set.root.visible = name === shot.set;
-  S.background = new THREE.Color(shot.set === 'town' ? '#a9d2f5' : '#111');
+  S.background = new THREE.Color(shot.set === 'town' ? '#a9d2f5' : shot.set === 'tunnel' ? '#000' : '#111');
 
   // actors
   for (const a of Object.values(actors)) a.object.visible = false;
@@ -202,10 +216,11 @@ function evaluate(tReal) {
     set.sun.target.position.fromArray(tgt).setY(0);
     set.sun.position.copy(set.sun.target.position).add(set.sunOffset);
   }
-  stage.grade.uniforms.tint.value.set(1.02, 1.0, 0.97);
-  stage.grade.uniforms.vignette.value = freeze ? 0.55 : 0.3;
-  stage.grade.uniforms.saturation.value = freeze ? 0.55 : 1.1;
-  stage.renderer.toneMappingExposure = shot.set === 'town' ? 1.0 : 1.05;
+  const g = shot.grade || {};
+  stage.grade.uniforms.tint.value.fromArray(g.tint || [1.02, 1.0, 0.97]);
+  stage.grade.uniforms.vignette.value = freeze ? 0.55 : (g.vignette ?? 0.3);
+  stage.grade.uniforms.saturation.value = freeze ? 0.55 : (g.saturation ?? 1.1);
+  stage.renderer.toneMappingExposure = g.exposure ?? (shot.set === 'town' ? 1.0 : 1.05);
   captions(tReal);
   overlays(shot, tReal);
 }

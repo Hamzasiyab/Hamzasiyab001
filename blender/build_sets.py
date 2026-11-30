@@ -331,7 +331,85 @@ def build_home():
     export_glb("public/models/sets/home.glb")
 
 
-BUILDERS = {"town": build_town, "school": build_school, "hall": build_hall, "home": build_home}
+# ------------------------------------------------------------------ art gallery (El túnel, Salón de Primavera)
+def painting(name, tex, w, h, loc, rot, frame="#2b2118"):
+    """Framed canvas; loc is the canvas centre, rot orients the plane (+Z normal before rotation)."""
+    plane(name, (w, h), loc, rot, mat(f"Paint_{tex}", tex=f"{tex}.png", rough=0.55))
+    return name
+
+
+def build_gallery():
+    reset()
+    wall = mat("GalleryWall", tex="gallery_wall.png", rough=0.9)
+    gold = mat("FrameGold", "#a27b3c", rough=0.35, metal=0.8)
+    solid("Floor", (42, 32, 0.4), (0, 0, -0.2), mat("WoodFloor", tex="wood_floor.png", rough=0.3), bevel=0, world_uv=14)
+    solid("Ceiling", (42, 32, 0.4), (0, 0, 13.2), mat("Ceiling", tex="paint_white.png", rough=0.95), bevel=0, world_uv=8)
+    solid("BackWall", (42, 0.5, 13), (0, 15.25, 6.5), wall, bevel=0, world_uv=8)
+    solid("FrontWall", (42, 0.5, 13), (0, -15.25, 6.5), wall, bevel=0, world_uv=8)
+    for x in (-20.25, 20.25):
+        solid("SideWall", (0.5, 32, 13), (x, 0, 6.5), wall, bevel=0, world_uv=8)
+    bake([part((42, 0.2, 0.5), (0, 14.95, 0.25)), part((42, 0.2, 0.5), (0, -14.95, 0.25)),
+          part((0.2, 32, 0.5), (-19.95, 0, 0.25)), part((0.2, 32, 0.5), (19.95, 0, 0.25))], "Skirting", mat("Trim", "#d9d4c8", rough=0.5))
+    # Maternidad, the big canvas on the back wall
+    solid("MaternidadFrame", (7.0, 0.3, 8.6), (0, 14.9, 6.6), gold, bevel=0.08)
+    plane("Maternidad", (6.2, 7.75), (0, 14.72, 6.6), (R(90), 0, 0), mat("Paint_maternidad", tex="maternidad.png", rough=0.55))
+    plane("Plaque", (1.2, 0.5), (4.4, 14.95, 3.6), (R(90), 0, 0), mat("PlaqueWhite", "#f4f1ea", rough=0.6))
+    # other works
+    works = [("painting_a", 6.0, 4.5, (-11, 14.9, 6.4), (R(90), 0, 0)), ("painting_c", 5.0, 5.0, (11, 14.9, 6.6), (R(90), 0, 0)),
+             ("painting_b", 4.0, 5.3, (-19.9, 6, 6.6), (R(90), 0, R(-90))), ("painting_d", 6.0, 4.5, (-19.9, -6, 6.4), (R(90), 0, R(-90))),
+             ("painting_a", 5.0, 3.75, (19.9, 6, 6.4), (R(90), 0, R(90))), ("painting_b", 4.0, 5.3, (19.9, -6, 6.6), (R(90), 0, R(90)))]
+    for i, (tex, w, h, (x, y, z), rot) in enumerate(works):
+        side = abs(x) > 19
+        solid(f"Frame{i}", ((0.3 if side else w + 0.6), (w + 0.6 if side else 0.3), h + 0.6),
+              (x + (0.05 if x > 0 else -0.05) * side, y if side else y + 0.05, z), gold, bevel=0.06)
+        off = (-0.2 if x > 0 else 0.2) if side else 0
+        plane(f"Work{i}", (w, h), (x + off, y if side else y - 0.18, z), rot, mat(f"Paint_{tex}", tex=f"{tex}.png", rough=0.55))
+    # velvet rope in front of Maternidad
+    brass = mat("Brass", "#caa152", rough=0.28, metal=1.0)
+    for x in (-4, 0, 4):
+        finish(cylinder("Post", 0.12, 3.0, verts=12), brass, loc=(x, 11.0, 1.5))
+        finish(sphere("PostTop", 0.2), brass, loc=(x, 11.0, 3.05))
+    for x in (-2, 2):
+        o = cylinder("Rope", 0.08, 4.0, verts=8); o.rotation_euler = (0, R(90), 0)
+        finish(o, mat("Velvet", "#7a1420", rough=0.8), loc=(x, 11.0, 2.7))
+    # benches
+    wood = mat("DarkWood", tex="wood_dark.png", rough=0.55)
+    for x in (-7, 7):
+        solid("Bench", (7, 2.2, 0.5), (x, 0, 2.0), wood, bevel=0.06, world_uv=4)
+        bake([part((0.4, 1.8, 1.8), (x - 3, 0, 0.9)), part((0.4, 1.8, 1.8), (x + 3, 0, 0.9))], "BenchLegs", wood)
+    # track spotlights
+    black = mat("FrameBlack", "#1b1b1d", rough=0.5)
+    for (x, y) in ((0, 12.5), (-11, 12.5), (11, 12.5), (-17.5, 6), (-17.5, -6), (17.5, 6), (17.5, -6)):
+        finish(cylinder("Spot", 0.35, 0.8, verts=12), black, loc=(x, y, 12.5))
+        empty(f"Light_Spot_{x}_{y}", (x, y, 12.0))
+    export_glb("public/models/sets/gallery.glb")
+
+
+# ------------------------------------------------------------------ the tunnel (Castel's solitude)
+def build_tunnel():
+    reset()
+    stone = mat("TunnelStone", tex="tunnel_stone.png", rough=0.95)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=7, depth=140, end_fill_type="NOTHING")
+    t = bpy.context.active_object
+    t.name = "TunnelTube"
+    t.rotation_euler = (R(90), 0, 0)
+    t.location = (0, 60, 2.5)
+    bpy.ops.object.transform_apply(location=True, rotation=True)
+    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.flip_normals(); bpy.ops.object.mode_set(mode="OBJECT")
+    uv_world(t, 6)
+    finish(t, stone, smooth_angle=60)
+    solid("TunnelFloor", (12, 140, 0.4), (0, 60, -0.2), mat("TunnelFloor", tex="asphalt.png", rough=0.9), bevel=0, world_uv=8)
+    finish(cylinder("EndLight", 6.8, 0.2, verts=40), mat("EndGlow", "#ffffff", emit="#fff6e0", emit_strength=6.0),
+           loc=(0, 129, 2.5), rot=(R(90), 0, 0))
+    lamps = [part((0.5, 1.2, 0.5), (x, y, 6.6), bevel=0.05) for y in range(0, 121, 16) for x in (-5.2, 5.2)]
+    bake(lamps, "WallLamps", mat("LampGlow", "#fff6dc", emit="#ffcf8a", emit_strength=2.0))
+    for y in range(0, 121, 16):
+        empty(f"Light_Tunnel_{y}", (0, y, 6))
+    export_glb("public/models/sets/tunnel.glb")
+
+
+BUILDERS = {"town": build_town, "school": build_school, "hall": build_hall, "home": build_home,
+            "gallery": build_gallery, "tunnel": build_tunnel}
 if __name__ == "__main__":
     for n in (sys.argv[1:] or list(BUILDERS)):
         BUILDERS[n]()

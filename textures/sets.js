@@ -81,6 +81,65 @@ Object.assign(window.PAINTERS, {
   },
 });
 
+// ---- El túnel: gallery paintings + tunnel stone
+function oil(ctx, w, h, seed) { // canvas-like texture over a painting
+  const n = makeNoise(seed), img = ctx.getImageData(0, 0, w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const k = 1 + (n(x * 0.05, y * 0.05, 3) - 0.5) * 0.18 + ((x + y) % 4 === 0 ? -0.03 : 0);
+    const i = (y * w + x) * 4; img.data[i] *= k; img.data[i + 1] *= k; img.data[i + 2] *= k;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+Object.assign(window.PAINTERS, {
+  // "Maternidad": a mother with her child, and in the upper-left corner a small window
+  // showing a lonely woman on a beach, looking at the sea (the detail only María notices)
+  maternidad: () => {
+    const c = canvas(1024, 1280), ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, 1280); g.addColorStop(0, '#6b5a48'); g.addColorStop(1, '#3d3128');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 1280);
+    ctx.fillStyle = '#7d2f2b'; ctx.beginPath(); ctx.moveTo(300, 1280); ctx.quadraticCurveTo(560, 640, 820, 1280); ctx.fill();   // skirt
+    ctx.fillStyle = '#c9a46c'; ctx.beginPath(); ctx.ellipse(560, 560, 110, 170, 0, 0, 7); ctx.fill();                          // torso
+    ctx.fillStyle = '#e8c3a0'; ctx.beginPath(); ctx.arc(560, 360, 85, 0, 7); ctx.fill();                                         // head
+    ctx.fillStyle = '#2a1c14'; ctx.beginPath(); ctx.arc(560, 330, 92, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#f2d6bc'; ctx.beginPath(); ctx.arc(520, 640, 62, 0, 7); ctx.fill();                                         // child
+    ctx.fillStyle = '#e9e2d2'; ctx.beginPath(); ctx.ellipse(540, 740, 120, 70, 0.2, 0, 7); ctx.fill();
+    // the window
+    ctx.fillStyle = '#d8cbb0'; ctx.fillRect(70, 90, 300, 240);
+    const sea = ctx.createLinearGradient(0, 100, 0, 320); sea.addColorStop(0, '#9fc3dd'); sea.addColorStop(0.5, '#4e7fa6'); sea.addColorStop(0.52, '#d9c79b'); sea.addColorStop(1, '#c9b384');
+    ctx.fillStyle = sea; ctx.fillRect(86, 106, 268, 208);
+    ctx.fillStyle = '#1d1d24'; ctx.fillRect(250, 222, 12, 46); ctx.beginPath(); ctx.arc(256, 214, 9, 0, 7); ctx.fill();               // lonely woman
+    ctx.strokeStyle = '#3a2e24'; ctx.lineWidth = 10; ctx.strokeRect(80, 100, 280, 220);
+    oil(ctx, 1024, 1280, 71);
+    return c;
+  },
+  painting_a: () => { const c = canvas(1024, 768), ctx = c.getContext('2d'); // landscape
+    const g = ctx.createLinearGradient(0, 0, 0, 768); g.addColorStop(0, '#e9b872'); g.addColorStop(1, '#a8603a'); ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 768);
+    ctx.fillStyle = '#5b3a2a'; ctx.beginPath(); ctx.moveTo(0, 768); ctx.lineTo(0, 470); ctx.quadraticCurveTo(300, 360, 560, 500); ctx.quadraticCurveTo(800, 600, 1024, 430); ctx.lineTo(1024, 768); ctx.fill();
+    oil(ctx, 1024, 768, 72); return c; },
+  painting_b: () => { const c = canvas(768, 1024), ctx = c.getContext('2d'); // portrait
+    ctx.fillStyle = '#26333d'; ctx.fillRect(0, 0, 768, 1024);
+    ctx.fillStyle = '#c99a78'; ctx.beginPath(); ctx.ellipse(384, 420, 150, 200, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#1b1410'; ctx.beginPath(); ctx.ellipse(384, 300, 170, 120, 0, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#4a2028'; ctx.fillRect(170, 640, 430, 384);
+    oil(ctx, 768, 1024, 73); return c; },
+  painting_c: () => { const c = canvas(1024, 1024), ctx = c.getContext('2d'); // abstract
+    ctx.fillStyle = '#ece4d4'; ctx.fillRect(0, 0, 1024, 1024);
+    [['#b8322e', 120, 140, 420, 360], ['#2f4f8a', 520, 300, 380, 520], ['#e3b23c', 200, 600, 260, 300], ['#222', 90, 90, 840, 18]].forEach(([col, x, y, w, h]) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); });
+    oil(ctx, 1024, 1024, 74); return c; },
+  painting_d: () => { const c = canvas(1024, 768), ctx = c.getContext('2d'); // night harbour
+    ctx.fillStyle = '#18233a'; ctx.fillRect(0, 0, 1024, 768); ctx.fillStyle = '#f1e3a8'; ctx.beginPath(); ctx.arc(780, 160, 60, 0, 7); ctx.fill();
+    ctx.fillStyle = '#0d1424'; ctx.fillRect(0, 480, 1024, 288); ctx.fillStyle = '#3a2a22'; ctx.fillRect(160, 380, 260, 110); ctx.fillRect(270, 250, 12, 140);
+    oil(ctx, 1024, 768, 75); return c; },
+  gallery_wall: () => paint('#ece8df', 76),
+  tunnel_stone: () => {
+    const c = tile('#4a4540', 77, { scale: 0.03, amount: 0.3, oct: 6, speck: 0.2 }), ctx = c.getContext('2d');
+    ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 7;
+    for (let y = 0; y < 1024; y += 96) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1024, y); ctx.stroke();
+      for (let x = (y / 96) % 2 ? 0 : 96; x < 1024; x += 192) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 96); ctx.stroke(); } }
+    return c;
+  },
+});
+
 function banner(top, bottom) {
   const c = canvas(2048, 512), ctx = c.getContext('2d');
   RAINBOW.forEach((col, i) => { ctx.fillStyle = col; ctx.fillRect(0, i * 512 / 6, 2048, 512 / 6 + 1); });
