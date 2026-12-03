@@ -117,6 +117,8 @@ const R = {
       <div class="bt">EL TÚNEL</div><div class="ba">Ernesto Sabato</div><div class="by">1948 · Editorial Sur</div></div>`; },
   panel: (e, t) => { const k = env(e, t, 0.4, 0.3);
     return `<div class="frame"></div><div class="panel" style="opacity:${k};transform:translateX(${(1 - k) * -60}px)">${PANELS[e.panel](t)}</div>`; },
+  question: (e, t) => { const k = env(e, t, 0.4, 0.35);
+    return `<div class="question" style="opacity:${k};transform:translateY(${(1 - k) * -30}px)"><b>Pregunta ${e.n}</b><span>${e.text}</span></div>`; },
   endcard: (e, t) => { const k = easeOut((t - e.start) / 0.6);
     return `<div class="endcard" style="opacity:${k}"><div class="et">EL TÚNEL</div><div class="ea">Ernesto Sabato</div><div class="ename">Fahad Siyab · 1° Medio A</div>
       <div class="ebye">¡Nos vemos en el próximo libro!</div></div>`; },

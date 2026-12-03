@@ -56,6 +56,8 @@ for c in clips:
         d = (f1 - f0) / 30
         au = (f"[a{c}_{k}]atrim=start={f0 / 30:.5f}:end={f1 / 30:.5f},asetpts=PTS-STARTPTS,"
               f"afade=t=in:d=0.015,afade=t=out:st={max(0, d - 0.025):.4f}:d=0.025")
+        if s.get("gain"):
+            au += f",volume={s['gain']}dB"            # a question asked too quietly
         if s["echo"]:
             au += f",aecho=0.8:0.6:120|240:0.3|0.18,atrim=end={d:.5f}"   # echo adds a tail: keep the exact length
         g.append(au + f"[pa{s['n']}]")

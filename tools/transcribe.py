@@ -2,7 +2,7 @@
 Offline Spanish transcription of booktube clips: Silero VAD finds speech, Whisper-small (sherpa-onnx)
 transcribes each speech segment. Out: work/booktube/transcripts.json
   { "01": {"duration": s, "segments": [{"start": s, "end": s, "text": "..."}]}, ... }
-Usage: .venv-tts/bin/python -I tools/transcribe.py
+Usage: .venv-tts/bin/python -I tools/transcribe.py [clip ids…]   (no ids = all clips)
 """
 import json
 import os
@@ -34,8 +34,10 @@ def load(path):
     return np.frombuffer(raw, dtype=np.float32)
 
 
-out = {}
-clips = sorted(f[:-4] for f in os.listdir(f"{ROOT}/work/booktube/clips") if f.endswith(".mp4"))
+import sys
+OUT = f"{ROOT}/work/booktube/transcripts.json"
+out = json.load(open(OUT)) if os.path.exists(OUT) else {}
+clips = sys.argv[1:] or sorted(f[:-4] for f in os.listdir(f"{ROOT}/work/booktube/clips") if f.endswith(".mp4"))
 for cid in clips:
     audio = load(f"{ROOT}/work/booktube/clips/{cid}.mp4")
     vad = sherpa_onnx.VoiceActivityDetector(vcfg, buffer_size_in_seconds=120)
@@ -54,4 +56,4 @@ for cid in clips:
         res.append({"start": round(start, 2), "end": round(start + len(samples) / SR, 2), "text": s.result.text.strip()})
     out[cid] = {"duration": round(len(audio) / SR, 2), "segments": res}
     print(cid, " | ".join(r["text"] for r in res)[:240], flush=True)
-json.dump(out, open(f"{ROOT}/work/booktube/transcripts.json", "w"), ensure_ascii=False, indent=1)
+json.dump(out, open(OUT, "w"), ensure_ascii=False, indent=1)

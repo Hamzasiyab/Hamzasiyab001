@@ -149,8 +149,23 @@ PLAN = [
     S("25", 1, "Pregúntate qué es un hecho y qué es una interpretación suya.",
       fx=[(0.05, {"type": "duo", "a": "HECHO", "b": "INTERPRETACIÓN", "dur": 3.2})]),
     S("25", 2, "Es un libro corto, pero te hace pensar bastante en la soledad, los celos y la desconfianza."),
+    # ---- Testimonio (entrevista a un compañero; clips ya volteados por Fahad, sin zoom: salen los dos)
+    S("38", 0, "Primera pregunta: ¿qué significó para ti leer este libro?", music="none", tag="TESTIMONIO", zoom=1.0,
+      fx=[(0.0, {"type": "lower", "title": "Testimonio", "sub": "Entrevista a un compañero", "dur": 4.5}),
+          (0.1, {"type": "question", "n": 1, "text": "¿Qué significó leer este libro?", "dur": 14.0})]),
+    S("38", 1, "Bueno, al principio sentí que iba a ser una historia de crimen normal, pero me sorprendió que se centra más en los pensamientos de Castel. "
+               "Me hizo darme cuenta de lo solo que se puede sentir alguien, incluso cuando está rodeado de gente. Me dejó pensando harto tiempo después de…", zoom=1.0),
+    S("37", 0, "Segunda pregunta: ¿qué parte te marcó? ¿Hubo alguna parte que te marcara especialmente? "
+               "Sí, cuando Castel empieza a desconfiar de María y a imaginarse cosas que no sabemos si son verdad. "
+               "Me dio rabia y un poco de angustia, porque se notaba que se estaba haciendo daño solo con sus propios pensamientos.", zoom=1.0,
+      fx=[(0.05, {"type": "question", "n": 2, "text": "¿Qué parte te marcó?", "dur": 19.5})]),
+    S("39", 0, "…por qué el libro se llama El túnel.", zoom=1.0),
+    S("39", 1, "Ya, pregunta tres: ¿lo recomendarías a alguien?", zoom=1.0, gain=9,
+      fx=[(0.1, {"type": "question", "n": 3, "text": "¿Lo recomendarías? ¿A quién?", "dur": 14.5})]),
+    S("39", 2, "Se lo recomendaría a alguien que le guste la historia de misterio o de psicología, y que quiera un libro corto pero que lo haga pensar. "
+               "Eso sí, que lo lea sabiendo que no tiene un final feliz.", zoom=1.0),
     # ---- Cierre
-    S("21", 0, "Para cerrar, tengo tres razones para recomendar El túnel.", side="reasons", tag="CIERRE"),
+    S("21", 0, "Para cerrar, tengo tres razones para recomendar El túnel.", side="reasons", tag="CIERRE", music="soft"),
     S("21", 1, "Primera:", side="reasons", sfx=[(0.0, "ding")]),
     S("21", 2, "es una novela breve que atrapa desde el comienzo.", side="reasons"),
     S("21", 3, "Segunda: su narrador te hace dudar de lo que estás leyendo.", side="reasons", sfx=[(0.0, "ding")]),
@@ -221,9 +236,9 @@ for r in runs:
         if pb - pa < 1 / FPS:
             k0 = klast + 1; continue
         first_o = items[k0][2]
-        zoom = 1.0 if first_o.get("side") else [1.0, 1.13][len(segments) % 2]
+        zoom = 1.0 if first_o.get("side") else first_o.get("zoom", [1.0, 1.13][len(segments) % 2])
         segments.append({"n": len(segments), "clip": clip, "in": pa, "out": pb, "start": round(t, 4), "end": round(t + pb - pa, 4),
-                         "zoom": zoom, "side": first_o.get("side"), "echo": bool(first_o.get("echo")),
+                         "zoom": zoom, "side": first_o.get("side"), "echo": bool(first_o.get("echo")), "gain": first_o.get("gain", 0),
                          "text": " ".join(x[1] for x in items[k0:klast + 1])})
         for i, text, o in items[k0:klast + 1]:
             seg = segs[i]
