@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Booktube Overlay</title>
+  <style>
+    :root { --ink: #1b1a1f; --paper: #f4efe6; --red: #d23b3b; --gold: #e3b23c; --panel: #14121a; }
+    html, body { margin: 0; width: 1920px; height: 1080px; background: transparent; overflow: hidden; font-family: Poppins, sans-serif; }
+    #root { position: absolute; inset: 0; }
+    #root > * { position: absolute; }
+    .tag { top: 46px; left: 56px; padding: 12px 26px; background: var(--ink); color: var(--paper); font: 800 30px Poppins; letter-spacing: 3px;
+      border-left: 10px solid var(--red); border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+    .lower { left: 70px; bottom: 210px; display: flex; flex-direction: column; padding: 18px 34px; background: rgba(20,18,26,.92); border-radius: 14px;
+      border-left: 12px solid var(--gold); color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+    .lower b { font: 800 56px/1.1 Poppins; } .lower span { font: 600 30px Poppins; color: var(--gold); }
+    .chip { left: 70px; padding: 16px 30px; border-radius: 999px; background: var(--paper); color: var(--ink); font: 800 42px Poppins;
+      box-shadow: 0 10px 28px rgba(0,0,0,.35); transform-origin: left center; white-space: nowrap; }
+    .themes { left: 70px; top: 230px; display: flex; flex-direction: column; gap: 22px; }
+    .theme { padding: 16px 34px; border-radius: 16px; background: var(--ink); color: #fff; font: 800 46px Poppins; border-left: 12px solid var(--red);
+      box-shadow: 0 10px 28px rgba(0,0,0,.35); transform-origin: left center; width: fit-content; }
+    .stamp { padding: 10px 26px; border: 8px solid; border-radius: 12px; font: 900 64px/1 Poppins; letter-spacing: 3px; background: rgba(255,255,255,.82);
+      text-transform: uppercase; white-space: nowrap; transform-origin: left center; mix-blend-mode: normal; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+    .flash { inset: 0; background: radial-gradient(circle, rgba(210,30,30,0) 40%, rgba(210,30,30,.9)); }
+    .duo { left: 70px; top: 270px; display: flex; flex-direction: column; gap: 26px; }
+    .duo div { padding: 18px 36px; background: #fff; color: var(--ink); font: 900 64px Poppins; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35);
+      transform-origin: left center; width: fit-content; }
+    .duo .b { background: var(--red); color: #fff; }
+    .big { left: 70px; top: 120px; width: 560px; font: 900 82px/1.05 Poppins; color: #fff; -webkit-text-stroke: 8px #111; paint-order: stroke fill;
+      text-shadow: 0 8px 26px rgba(0,0,0,.5); }
+    .book { left: 110px; top: 200px; width: 380px; height: 560px; border-radius: 10px 22px 22px 10px; background: linear-gradient(160deg, #2b2724, #0b0a09);
+      box-shadow: -14px 0 0 #6b5a48 inset, 0 24px 50px rgba(0,0,0,.55); color: #f4efe6; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; transform-origin: left center; }
+    .book .bt { font: 900 64px/1 Cinzel, serif; letter-spacing: 4px; } .book .ba { font: 500 40px "EB Garamond", serif; margin-top: 18px; }
+    .book .by { font: 500 24px "EB Garamond", serif; margin-top: 60px; opacity: .7; }
+    .frame { left: 700px; top: 204px; width: 1176px; height: 672px; border-radius: 22px; border: 4px solid rgba(244,239,230,.85); box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+    .panel { left: 56px; top: 150px; width: 600px; height: 780px; display: flex; flex-direction: column; justify-content: center; gap: 26px; color: #fff; }
+    .art { position: relative; border-radius: 18px; overflow: hidden; box-shadow: 0 18px 50px rgba(0,0,0,.5); border: 4px solid var(--paper); }
+    .art svg { display: block; width: 100%; } .art.small { width: 70%; }
+    .art .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px; background: rgba(0,0,0,.72); font: 700 30px Poppins; }
+    .paint img { display: block; width: 100%; height: 520px; object-fit: cover; object-position: 30% 8%; }
+    .paint.zoom img { object-position: 6% 4%; transform: scale(2.1); transform-origin: 10% 10%; }
+    .paint .ring { position: absolute; left: 20px; top: 24px; width: 220px; height: 160px; border: 6px solid var(--gold); border-radius: 50%; box-shadow: 0 0 24px var(--gold); }
+    .facts { display: flex; flex-direction: column; gap: 14px; } .facts span { font: 700 32px Poppins; padding: 10px 22px; background: rgba(255,255,255,.1); border-left: 8px solid var(--gold); border-radius: 8px; }
+    .quote { background: var(--paper); color: var(--ink); border-radius: 22px; padding: 40px 44px 34px; box-shadow: 0 20px 50px rgba(0,0,0,.5); position: relative; }
+    .qmark { position: absolute; top: -50px; left: 24px; font: 900 200px/1 "EB Garamond", serif; color: var(--red); }
+    .qtext { font: 500 54px/1.22 "EB Garamond", serif; font-style: italic; } .qcite { margin-top: 26px; font: 700 28px Poppins; color: #6b5a48; }
+    .person { display: flex; flex-direction: column; gap: 18px; }
+    .ph { height: 430px; border-radius: 22px; overflow: hidden; border: 4px solid var(--paper); box-shadow: 0 18px 50px rgba(0,0,0,.5); }
+    .ph img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transform: scale(1.25); }
+    .pname { font: 900 56px/1 Poppins; } .ptraits { display: flex; flex-wrap: wrap; gap: 12px; }
+    .ptraits span { font: 700 28px Poppins; padding: 8px 18px; background: var(--red); border-radius: 999px; }
+    .tri { position: relative; height: 560px; }
+    .tri svg { position: absolute; inset: 0; width: 100%; height: 100%; } .tri .ln { stroke: #fff; stroke-width: 8; fill: none; stroke-dasharray: 18 12; }
+    .tri .red { stroke: var(--red); }
+    .node { position: absolute; width: 230px; text-align: center; font: 800 34px Poppins; z-index: 1; }
+    .node img { width: 200px; height: 200px; object-fit: cover; object-position: 50% 20%; border-radius: 50%; background: #3a3440; border: 5px solid var(--paper); }
+    .node span { display: block; } .n1 { left: 0; top: 30px; } .n2 { right: 0; top: 30px; } .n3 { left: 170px; top: 300px; }
+    .tlabel { position: absolute; left: 0; right: 0; bottom: -120px; text-align: center; font: 800 38px Poppins; color: var(--red); }
+    .list3 { display: flex; flex-direction: column; gap: 18px; } .list3 div { font: 800 40px Poppins; padding: 16px 24px; background: rgba(255,255,255,.1); border-radius: 14px; }
+    .list3 b { margin-right: 16px; }
+    .tl { position: relative; height: 560px; } .tlt { font: 900 120px/1 Poppins; color: var(--gold); }
+    .tl .bar { position: absolute; left: 20px; right: 20px; top: 260px; height: 10px; background: var(--paper); border-radius: 5px; }
+    .tl .pt { position: absolute; top: 244px; width: 140px; margin-left: -70px; text-align: center; font: 700 26px/1.15 Poppins; }
+    .tl .pt i { display: block; width: 40px; height: 40px; margin: 0 auto 14px; border-radius: 50%; background: var(--paper); }
+    .tl .p1 { left: 60px; } .tl .p2 { left: 220px; } .tl .p3 { left: 380px; } .tl .p4 { left: 540px; } .tl .now i { background: var(--red); box-shadow: 0 0 20px var(--red); }
+    .tl .loop { position: absolute; left: 0; top: 380px; width: 100%; } .tl .loop path { stroke: var(--gold); stroke-width: 8; fill: none; } .tl .loop polygon { fill: var(--gold); }
+    .tl .memo { position: absolute; left: 0; right: 0; top: 500px; text-align: center; font: 800 34px Poppins; color: var(--gold); }
+    .reasons { display: flex; flex-direction: column; gap: 24px; } .rtitle { font: 900 50px Poppins; color: var(--gold); }
+    .reason { display: flex; align-items: center; gap: 22px; background: rgba(255,255,255,.1); border-radius: 18px; padding: 18px 22px; }
+    .reason b { flex: none; width: 76px; height: 76px; border-radius: 50%; background: var(--red); display: grid; place-items: center; font: 900 44px Poppins; }
+    .reason span { font: 800 36px/1.15 Poppins; }
+    .endcard { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #f6f1e8;
+      background: radial-gradient(circle at 50% 45%, #2b2724, #0b0a09 75%); }
+    .endcard .et { font: 900 190px/1 Cinzel, serif; letter-spacing: 12px; } .endcard .ea { font: 500 90px "EB Garamond", serif; margin-top: 10px;
+      padding-bottom: 26px; border-bottom: 3px solid rgba(246,241,232,.5); } .endcard .ename { font: 500 52px "EB Garamond", serif; margin-top: 26px; }
+    .endcard .ebye { font: 800 40px Poppins; margin-top: 60px; color: var(--gold); }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module">
+    import '@fontsource/poppins/600.css'; import '@fontsource/poppins/700.css'; import '@fontsource/poppins/800.css'; import '@fontsource/poppins/900.css';
+    import '@fontsource/cinzel/900.css'; import '@fontsource/eb-garamond/500.css'; import '@fontsource/eb-garamond/500-italic.css';
+    import './src/booktube/overlay.js';
+  </script>
+</body>
+</html>

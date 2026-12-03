@@ -6,7 +6,7 @@ export default defineConfig({
   build: {
     target: 'es2022',
     outDir: 'dist',
-    rollupOptions: { input: { main: resolve('index.html'), short: resolve('short.html'), lineup: resolve('lineup.html'), episode: resolve('episode.html') } },
+    rollupOptions: { input: { main: resolve('index.html'), short: resolve('short.html'), lineup: resolve('lineup.html'), episode: resolve('episode.html'), portrait: resolve('portrait.html'), booktube: resolve('booktube.html') } },
   },
   server: { host: true, port: 5173 },
 });

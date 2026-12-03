@@ -1,9 +1,13 @@
 *.blend1
+.asr/
 .tts/
 .venv-blender/
 .venv-tts/
 __pycache__/
 dist/
 node_modules/
+public/booktube/edl.json
 renders/.frames-*/
+renders/booktube-*
 renders/stills/
+work/

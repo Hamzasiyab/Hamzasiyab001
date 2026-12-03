@@ -31,6 +31,8 @@ CAST = {
     "neighbour": ("neighbour", "crop", "hair_brown.png", 1.0),
     "castel": ("castel", "wavy", "hair_dark.png", 1.0),
     "maria": ("maria", "long", "hair_auburn.png", 0.92),
+    "allende": ("allende", "sidepart", "hair_grey.png", 1.0),
+    "hunter": ("hunter", "sidepart", "hair_dark.png", 1.0),
     "visitorA": ("visitorA", "fedora", "hair_dark.png", 1.0),
     "visitorB": ("visitorB", "ladyhat_blue", "hair_dark.png", 0.92),
     "visitorC": ("visitorC", "fedora", "hair_black.png", 1.0),

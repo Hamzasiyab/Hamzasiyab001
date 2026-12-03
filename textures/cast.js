@@ -112,6 +112,13 @@ function drawFace(f, expr, open) {
     ctx.globalAlpha = 1;
   }
   mouth(ctx, expr, open, f);
+  if (f.shades) { // round dark glasses (Allende is blind)
+    ctx.fillStyle = '#101014'; ctx.strokeStyle = '#2a2a2e'; ctx.lineWidth = 12;
+    for (const x of ex) { ctx.beginPath(); ctx.arc(x, ey, 86, 0, 7); ctx.fill(); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(491, ey - 6); ctx.quadraticCurveTo(512, ey - 22, 533, ey - 6); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.25)'; for (const x of ex) { ctx.beginPath(); ctx.ellipse(x - 30, ey - 34, 22, 12, -0.5, 0, 7); ctx.fill(); }
+  }
+  if (f.mustache) { ctx.fillStyle = f.mustache; ctx.beginPath(); ctx.ellipse(482, 650, 46, 14, 0.2, 0, 7); ctx.ellipse(542, 650, 46, 14, -0.2, 0, 7); ctx.fill(); }
   if (f.glasses) { // thick frames over the eyes
     ctx.lineWidth = 16; ctx.strokeStyle = f.glasses;
     for (const x of ex) { ctx.beginPath(); ctx.roundRect(x - 88, ey - 70, 176, 140, 34); ctx.stroke(); }
@@ -285,6 +292,10 @@ const CAST = {
     top: { type: 'suit', color: '#1e1c1c', tie: '#0e0e10' }, bottom: { type: 'suit', color: '#1a1818' }, shoes: '#111', sole: '#111' },
   maria: { skin: '#efc9a6', seed: 43, face: { lashes: true, lips: '#8c2a34', brow: '#3a2014' },
     top: { type: 'cardigan', color: '#7a1f26', under: '#efe3d0', long: true }, bottom: { type: 'suit', color: '#2a2224' }, shoes: '#1a1a1a', sole: '#1a1a1a' },
+  allende: { skin: '#e2b896', seed: 55, face: { shades: true, brow: '#777' },
+    top: { type: 'suit', color: '#3d3a36', tie: '#2a2a30' }, bottom: { type: 'suit', color: '#34312e' }, shoes: '#111', sole: '#111' },
+  hunter: { skin: '#e9c09c', seed: 57, face: { brow: '#3a2414', beard: 'rgba(60,35,20,.0)', mustache: '#3a2414' },
+    top: { type: 'suit', color: '#6b5a3e', tie: '#7a2a24' }, bottom: { type: 'suit', color: '#5a4a33' }, shoes: '#3a2416', sole: '#3a2416' },
   visitorA: { skin: '#e8be98', seed: 45, face: { brow: '#444' },
     top: { type: 'suit', color: '#22242a', tie: '#111' }, bottom: { type: 'suit', color: '#1e2026' }, shoes: '#111', sole: '#111' },
   visitorB: { skin: '#f0cfb2', seed: 47, face: { lashes: true, lips: '#9a3a48', brow: '#3a2418' },
