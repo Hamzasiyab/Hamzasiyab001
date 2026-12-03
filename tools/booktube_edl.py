@@ -151,7 +151,7 @@ PLAN = [
     S("25", 2, "Es un libro corto, pero te hace pensar bastante en la soledad, los celos y la desconfianza."),
     # ---- Testimonio (entrevista a un compañero; clips ya volteados por Fahad, sin zoom: salen los dos)
     S("38", 0, "Primera pregunta: ¿qué significó para ti leer este libro?", music="none", tag="TESTIMONIO", zoom=1.0,
-      fx=[(0.0, {"type": "lower", "title": "Testimonio", "sub": "Entrevista a un compañero", "dur": 4.5}),
+      fx=[(0.0, {"type": "lower", "title": "Testimonio", "sub": "Entrevista a un compañero", "dur": 4.5, "bottom": 330}),
           (0.1, {"type": "question", "n": 1, "text": "¿Qué significó leer este libro?", "dur": 14.0})]),
     S("38", 1, "Bueno, al principio sentí que iba a ser una historia de crimen normal, pero me sorprendió que se centra más en los pensamientos de Castel. "
                "Me hizo darme cuenta de lo solo que se puede sentir alguien, incluso cuando está rodeado de gente. Me dejó pensando harto tiempo después de…", zoom=1.0),

@@ -96,7 +96,7 @@ const PANELS = {
 const R = {
   tag: (e, t) => `<div class="tag" style="opacity:${env(e, t)};transform:translateX(${(1 - env(e, t)) * -40}px)">${e.text}</div>`,
   lower: (e, t) => { const k = env(e, t, 0.45, 0.35);
-    return `<div class="lower" style="opacity:${k};transform:translateX(${(1 - k) * -80}px)"><b>${e.title}</b><span>${e.sub}</span></div>`; },
+    return `<div class="lower" style="${e.bottom ? `bottom:${e.bottom}px;` : ''}opacity:${k};transform:translateX(${(1 - k) * -80}px)"><b>${e.title}</b><span>${e.sub}</span></div>`; },
   chip: (e, t) => { const k = back((t - e.start) / 0.3) * easeOut((e.end - t) / 0.25);
     return `<div class="chip" style="top:${280 + (e.slot || 0) * 110}px;background:${e.color || '#f4efe6'};color:${e.color ? '#fff' : '#1b1a1f'};opacity:${clamp(k)};transform:scale(${0.6 + 0.4 * k})">${e.text}</div>`; },
   chips: (e, t) => e.items.map(([d, txt], i) => { const k = back((t - e.start - d) / 0.3) * easeOut((e.end - t) / 0.25);
