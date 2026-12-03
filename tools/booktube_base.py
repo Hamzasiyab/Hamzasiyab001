@@ -1,75 +1,76 @@
 """
-Assemble the base booktube video from work/booktube/edl.json: the animated intro, then every kept
-speech segment (silences removed) with its framing. Out: work/booktube/base.mp4 (1920x1080, 30 fps).
+Assemble the base booktube video from work/booktube/edl.json in ONE ffmpeg pass:
+the animated intro, every kept piece (trim/atrim on the 30 fps frame grid) with its framing,
+and a 5 s end-card background, joined with the concat filter. Because every piece starts and ends
+on a frame boundary and audio is trimmed to exactly the same times, audio, video, subtitles and
+graphics stay locked together for the whole video. Out: work/booktube/base.mp4 + edl_aligned.json
 
 Layouts
-  full  : Fahad full frame; `zoom` 1.0 / 1.13 alternates on each cut so jump cuts read as camera changes
-  side  : Fahad scaled to SIDE_W x SIDE_H on the right; the overlay page paints the left panel
+  full : Fahad full frame; zoom 1.0 / 1.13 alternates between pieces so the cuts read as camera changes
+  side : Fahad scaled to SIDE_W x SIDE_H on the right; the overlay page paints the left panel
 Usage: python3 tools/booktube_base.py
 """
 import json
 import os
+import shutil
 import subprocess
-from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 W = f"{ROOT}/work/booktube"
 E = json.load(open(f"{W}/edl.json"))
 SIDE_W, SIDE_H, SIDE_X, SIDE_Y = 1152, 648, 712, 216   # keep in sync with src/booktube/overlay.js
-os.makedirs(f"{W}/parts", exist_ok=True)
-ENC = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", "-r", "30",
-       "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"]
+INTRO_SRC = f"{ROOT}/renders/el-tunel-intro.mp4"
+intro_frames = round(E["intro"] * 30)
 
+clips = sorted({s["clip"] for s in E["segments"]})
+inputs = ["-i", INTRO_SRC]
+for c in clips:
+    inputs += ["-i", f"{W}/clips/{c}.mp4"]
+idx = {c: k + 1 for k, c in enumerate(clips)}
+uses = {c: [s for s in E["segments"] if s["clip"] == c] for c in clips}
 
-def run(args):
-    subprocess.run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", *args], check=True)
-
-
-def part(s):
-    out = f"{W}/parts/{s['n']:03d}_{s['start']:.2f}.mp4"
-    src = f"{W}/clips/{s['clip']}.mp4"
-    dur = s["end"] - s["start"]
-    if s.get("freeze"):     # hold the last frame in silence (a beat after a quote)
-        v_in = ["-sseof", "-0.1", "-i", src]
-        trim = f"loop=loop=-1:size=1:start=0,trim=duration={dur:.3f},setpts=PTS-STARTPTS"
-        a = f"anullsrc=r=48000:cl=stereo,atrim=duration={dur:.3f}"
-        afilter = None
+g = []
+# intro: exact frame count, audio padded/trimmed to the same length
+g.append(f"[0:v]fps=30,scale=1920:1080,trim=end_frame={intro_frames},setpts=PTS-STARTPTS,setsar=1[vi]")
+g.append(f"[0:a]aresample=48000,aformat=channel_layouts=stereo,apad,atrim=end={intro_frames / 30:.5f},asetpts=PTS-STARTPTS[ai]")
+for c in clips:
+    n = len(uses[c])
+    if n > 1:
+        g.append(f"[{idx[c]}:v]split={n}" + "".join(f"[v{c}_{k}]" for k in range(n)))
+        g.append(f"[{idx[c]}:a]asplit={n}" + "".join(f"[a{c}_{k}]" for k in range(n)))
     else:
-        v_in = ["-ss", f"{s['in']:.3f}", "-t", f"{dur:.3f}", "-i", src]
-        trim = "setpts=PTS-STARTPTS"
-        fade_out = max(0.0, dur - 0.03)
-        afilter = f"[0:a]asetpts=PTS-STARTPTS,afade=t=in:d=0.02,afade=t=out:st={fade_out:.3f}:d=0.03" + \
-                  (",aecho=0.8:0.6:120|240:0.35|0.2" if s.get("echo") else "") + "[a]"
-    if s.get("side"):
-        v = (f"[0:v]{trim},scale={SIDE_W}:{SIDE_H}[f];color=c=#14121a:s=1920x1080:r=30:d={dur:.3f}[bg];"
-             f"[bg][f]overlay={SIDE_X}:{SIDE_Y}:shortest=1[v]")
-    else:
-        z = s["zoom"]
-        cw, ch = int(1920 / z) // 2 * 2, int(1080 / z) // 2 * 2
-        v = f"[0:v]{trim},crop={cw}:{ch}:{(1920 - cw) // 2}:{int((1080 - ch) * 0.3)},scale=1920:1080:flags=lanczos[v]"
-    if s.get("freeze"):
-        run([*v_in, "-f", "lavfi", "-i", a, "-filter_complex", v, "-map", "[v]", "-map", "1:a", "-t", f"{dur:.3f}", *ENC, out])
-    else:
-        run([*v_in, "-filter_complex", f"{v};{afilter}", "-map", "[v]", "-map", "[a]", *ENC, out])
-    return out
-
-
-# the animated intro, normalised to the same stream parameters
-intro = f"{W}/parts/000_intro.mp4"
-run(["-i", f"{ROOT}/renders/el-tunel-intro.mp4", "-vf", "fps=30,scale=1920:1080", *ENC, intro])
-with ThreadPoolExecutor(3) as pool:
-    parts = list(pool.map(part, E["segments"]))
-# end card background: hold a dark frame; the overlay page draws the card
-end = f"{W}/parts/999_end.mp4"
-run(["-f", "lavfi", "-i", "color=c=#0b0a09:s=1920x1080:r=30:d=5", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
-     "-t", "5", *ENC, end])
-with open(f"{W}/parts.txt", "w") as f:
-    for p in [intro, *parts, end]:
-        f.write(f"file '{p}'\n")
-run(["-f", "concat", "-safe", "0", "-i", f"{W}/parts.txt", "-c", "copy", f"{W}/base.mp4"])
-print("✓ base.mp4", subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f"{W}/base.mp4"],
-                                   capture_output=True, text=True).stdout.strip())
-
-
-# re-time edl.json onto the real part durations
-subprocess.run(['python3', f'{ROOT}/tools/booktube_retime.py'], check=True)
+        g.append(f"[{idx[c]}:v]null[v{c}_0]")
+        g.append(f"[{idx[c]}:a]anull[a{c}_0]")
+for c in clips:
+    for k, s in enumerate(uses[c]):
+        f0, f1 = round(s["in"] * 30), round(s["out"] * 30)
+        v = f"[v{c}_{k}]trim=start_frame={f0}:end_frame={f1},setpts=PTS-STARTPTS"
+        if s["side"]:
+            v += (f",scale={SIDE_W}:{SIDE_H}[sv{s['n']}];color=c=#14121a:s=1920x1080:r=30,trim=end_frame={f1 - f0}[bg{s['n']}];"
+                  f"[bg{s['n']}][sv{s['n']}]overlay={SIDE_X}:{SIDE_Y}")
+        else:
+            z = s["zoom"]
+            cw, ch = int(1920 / z) // 2 * 2, int(1080 / z) // 2 * 2
+            v += f",crop={cw}:{ch}:{(1920 - cw) // 2}:{int((1080 - ch) * 0.3)},scale=1920:1080:flags=lanczos"
+        g.append(v + f",setsar=1[pv{s['n']}]")
+        d = (f1 - f0) / 30
+        au = (f"[a{c}_{k}]atrim=start={f0 / 30:.5f}:end={f1 / 30:.5f},asetpts=PTS-STARTPTS,"
+              f"afade=t=in:d=0.015,afade=t=out:st={max(0, d - 0.025):.4f}:d=0.025")
+        if s["echo"]:
+            au += f",aecho=0.8:0.6:120|240:0.3|0.18,atrim=end={d:.5f}"   # echo adds a tail: keep the exact length
+        g.append(au + f"[pa{s['n']}]")
+order = [s["n"] for s in E["segments"]]
+g.append("color=c=#0b0a09:s=1920x1080:r=30,trim=end_frame=150,setsar=1[ve]")
+g.append("anullsrc=r=48000:cl=stereo,atrim=end=5[ae]")
+streams = "[vi][ai]" + "".join(f"[pv{n}][pa{n}]" for n in order) + "[ve][ae]"
+g.append(f"{streams}concat=n={len(order) + 2}:v=1:a=1[v][a]")
+open(f"{W}/base_graph.txt", "w").write(";\n".join(g))
+subprocess.run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", *inputs, "-filter_complex_script", f"{W}/base_graph.txt",
+                "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p",
+                "-c:a", "aac", "-b:a", "192k", "-ar", "48000", f"{W}/base.mp4"], check=True)
+shutil.copy(f"{W}/edl.json", f"{W}/edl_aligned.json")   # timings are exact now
+for kind in ("v", "a"):
+    d = subprocess.run(["ffprobe", "-v", "error", "-select_streams", f"{kind}:0", "-show_entries", "stream=duration", "-of", "csv=p=0",
+                        f"{W}/base.mp4"], capture_output=True, text=True).stdout.strip()
+    print(f"✓ base.mp4 {'video' if kind == 'v' else 'audio'} {d}s")
+print("EDL duration", E["duration"])

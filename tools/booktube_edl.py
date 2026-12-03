@@ -14,7 +14,7 @@ import os
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 T = json.load(open(f"{ROOT}/work/booktube/transcripts.json"))
-PRE, POST, INTRO = 0.08, 0.14, 18.53          # padding kept around speech; length of the animated intro
+PRE, POST, INTRO = 0.08, 0.14, 556 / 30          # padding kept around speech; length of the animated intro
 
 # ----------------------------------------------------------------------------- the plan
 # (clip, segment index, corrected subtitle text, options)
@@ -84,6 +84,8 @@ PLAN = [
     S("15", 0, "También está Allende, el esposo de María,", side="allende", sfx=[(0.1, "click")]),
     S("15", 1, "que es ciego. Por otro lado está Hunter, primo de Allende y dueño de una estancia.", side="hunter", sfx=[(0.3, "click")]),
     S("15", 2, "Castel comienza a sospechar de la relación entre María y Hunter,", side="triangle"),
+    S("15", 3, "", side="triangle"),
+    S("17", 0, "…de sus celos.", side="triangle"),
     S("17", 1, "esto demuestra cómo sus interpretaciones afectan la manera en que ve a los demás.", side="triangle"),
     S("17", 2, "María expresa su preocupación en una carta diciendo:", side="quote2"),
     S("17", 3, "«Tengo miedo de hacerte mucho mal».", side="quote2", pause=0.3),
@@ -92,7 +94,8 @@ PLAN = [
       fx=[(0.1, {"type": "chips", "pos": "left", "items": [[0.0, "Físico"], [0.45, "Psicológico"]], "dur": 4.2})]),
     S("16", 1, "En el espacio físico encontramos Buenos Aires, el Salón de Primavera,", side="fisico"),
     S("16", 2, "donde Castel ve por primera vez", side="fisico"),
-    S("16", 3, "a María…", side="fisico", out=14.2),
+    S("16", 3, "a María, y la estancia…", side="fisico"),
+    S("19", 0, "", side="tunel"),
     S("19", 1, "En el espacio psicológico destaca la imagen del túnel,", side="tunel", echo=True, music="none"),
     S("19", 2, "que representa la soledad y el aislamiento", side="tunel"),
     S("19", 3, "que siente Castel.", side="tunel"),
@@ -163,42 +166,113 @@ PLAN = [
 ]
 
 # ----------------------------------------------------------------------------- build the timeline
+# Pieces = contiguous stretches of one clip that are kept. Inside a clip, every pause up to MAX_GAP is
+# kept as is (natural speech); only longer silences are cut, leaving KEEP seconds of air on each side.
+# A layout change (side panel on/off) splits a piece at the middle of a pause (no time removed).
+# All in/out points sit on the 30 fps frame grid so audio and video can never drift apart.
+import numpy as np
+import subprocess
+
+FPS, MAX_GAP, KEEP, PRE, POST = 30, 0.6, 0.28, 0.22, 0.32
+q = lambda x: round(x * FPS) / FPS
+
+
+def envelope(clip):   # 10 ms RMS of the clip audio, used to snap subtitle breaks to real pauses
+    raw = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", f"{ROOT}/work/booktube/clips/{clip}.mp4",
+                          "-ac", "1", "-ar", "16000", "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    a = np.frombuffer(raw, np.float32)
+    h = 160
+    return np.sqrt(np.convolve(a ** 2, np.ones(h) / h, "same")[::h] + 1e-12)
+
+
+ENV = {}
+runs = []   # consecutive plan entries of the same clip
+for clip, i, text, o in PLAN:
+    if runs and runs[-1]["clip"] == clip and i == runs[-1]["items"][-1][0] + 1:
+        runs[-1]["items"].append((i, text, o))
+    else:
+        runs.append({"clip": clip, "items": [(i, text, o)]})
+
 segments, events, subs, music, sfx = [], [], [], [], []
 t = INTRO
-prev_clip, zoom_i = None, 0
-side_of = []
-for n, (clip, i, text, o) in enumerate(PLAN):
-    segs = T[clip]["segments"]
-    seg = segs[i]
-    a = max(0.0, seg["start"] - PRE)
-    if i > 0:
-        a = max(a, (segs[i - 1]["end"] + seg["start"]) / 2)
-    b = o.get("out", seg["end"] + POST)
-    if i + 1 < len(segs):
-        b = min(b, (seg["end"] + segs[i + 1]["start"]) / 2)
-    b = min(b, T[clip]["duration"] - 0.02)
-    dur = b - a
-    # jump-cut hiding: alternate framing on every cut inside a clip; new clips start wide
-    zoom_i = 0 if clip != prev_clip else zoom_i + 1
-    zoom = [1.0, 1.13][zoom_i % 2] if not o.get("side") else 1.0
-    segments.append({"n": n, "clip": clip, "in": round(a, 3), "out": round(b, 3), "start": round(t, 3), "end": round(t + dur, 3),
-                     "zoom": zoom, "side": o.get("side"), "echo": bool(o.get("echo")), "text": text})
-    subs.append({"start": round(t + max(0, seg["start"] - a), 3), "end": round(t + min(dur, seg["end"] - a + 0.05), 3), "text": text})
-    for frac, ev in o.get("fx", []):
-        e = dict(ev); e["start"] = round(t + frac * dur, 3); e["end"] = round(e["start"] + e.pop("dur", 3), 3)
-        events.append(e)
-    for frac, kind in o.get("sfx", []):
-        sfx.append([round(t + frac * dur, 3), kind])
-    if "music" in o:
-        music.append([round(t, 3), o["music"]])
-    if "tag" in o:
-        events.append({"type": "tag", "text": o["tag"], "start": round(t, 3), "end": round(t + 4.5, 3)})
-    t += dur
-    if o.get("pause"):
-        segments.append({"n": n, "clip": clip, "in": round(b, 3), "out": round(b, 3), "start": round(t, 3), "end": round(t + o["pause"], 3),
-                         "zoom": zoom, "side": o.get("side"), "freeze": True, "text": ""})
-        t += o["pause"]
-    prev_clip = clip
+for r in runs:
+    clip, items = r["clip"], r["items"]
+    segs, dur_clip = T[clip]["segments"], T[clip]["duration"]
+    ENV.setdefault(clip, envelope(clip))
+    pieces = []
+    a = max(0.0, segs[items[0][0]]["start"] - PRE)
+    for k, (i, text, o) in enumerate(items):
+        seg = segs[i]
+        if k + 1 < len(items):
+            nxt = segs[items[k + 1][0]]
+            gap = nxt["start"] - seg["end"]
+            if gap > MAX_GAP:                                   # cut the long silence
+                pieces.append([a, seg["end"] + KEEP, k]); a = nxt["start"] - KEEP
+            elif o.get("side") != items[k + 1][2].get("side"):  # layout change at mid-pause
+                m = (seg["end"] + nxt["start"]) / 2
+                pieces.append([a, m, k]); a = m
+        else:
+            b = min(dur_clip - 0.04, seg["end"] + POST + o.get("pause", 0))
+            pieces.append([a, b, k])
+    # emit pieces
+    k0 = 0
+    for pa, pb, klast in pieces:
+        pa, pb = q(pa), q(pb)
+        if pb - pa < 1 / FPS:
+            k0 = klast + 1; continue
+        first_o = items[k0][2]
+        zoom = 1.0 if first_o.get("side") else [1.0, 1.13][len(segments) % 2]
+        segments.append({"n": len(segments), "clip": clip, "in": pa, "out": pb, "start": round(t, 4), "end": round(t + pb - pa, 4),
+                         "zoom": zoom, "side": first_o.get("side"), "echo": bool(first_o.get("echo")),
+                         "text": " ".join(x[1] for x in items[k0:klast + 1])})
+        for i, text, o in items[k0:klast + 1]:
+            seg = segs[i]
+            s0, s1 = t + (seg["start"] - pa), t + (min(seg["end"], pb) - pa)
+            if text:
+                subs.append({"start": round(s0, 3), "end": round(s1 + 0.05, 3), "text": text, "clip": clip,
+                             "src": [seg["start"], min(seg["end"], pb)], "off": round(t - pa, 4)})
+            for frac, ev in o.get("fx", []):
+                e = dict(ev); e["start"] = round(s0 + frac * (s1 - s0), 3); e["end"] = round(e["start"] + e.pop("dur", 3), 3)
+                events.append(e)
+            for frac, kind in o.get("sfx", []):
+                sfx.append([round(s0 + frac * (s1 - s0), 3), kind])
+            if "music" in o:
+                music.append([round(max(t, s0 - 0.3), 3), o["music"]])
+            if "tag" in o:
+                events.append({"type": "tag", "text": o["tag"], "start": round(max(t, s0 - 0.3), 3), "end": round(s0 + 4.2, 3)})
+        t += pb - pa
+        k0 = klast + 1
+
+# subtitle chunks: split long lines and snap each break to the quietest moment near its proportional time
+def chunks(text, maxw=7):
+    import re
+    words, out, cur = text.split(), [], []
+    for w in words:
+        cur.append(w)
+        if len(cur) >= maxw or (len(cur) >= 4 and re.search(r"[,.:;!?»]$", w)):
+            out.append(" ".join(cur)); cur = []
+    if cur:
+        out.append(" ".join(cur))
+    return out
+
+
+sub_lines = []
+for s_ in subs:
+    parts = chunks(s_["text"])
+    a0, a1 = s_["src"]; env = ENV[s_["clip"]]
+    total = sum(len(p) for p in parts)
+    bounds, acc = [a0], 0
+    for p in parts[:-1]:
+        acc += len(p)
+        guess = a0 + (a1 - a0) * acc / total
+        lo, hi = int(max(a0 + 0.3, guess - 0.45) * 100), int(min(a1 - 0.3, guess + 0.45) * 100)
+        if hi > lo:
+            guess = (lo + int(np.argmin(env[lo:hi]))) / 100
+        bounds.append(max(bounds[-1] + 0.25, guess))
+    bounds.append(a1 + 0.05)
+    for p, x0, x1 in zip(parts, bounds, bounds[1:]):
+        sub_lines.append({"start": round(x0 + s_["off"], 3), "end": round(x1 + s_["off"], 3), "text": p})
+subs = sub_lines
 
 # side panels: one event per contiguous run of the same panel id
 run = None
